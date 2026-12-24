@@ -140,13 +140,13 @@ async function run() {
 
   console.log('6. Verifikasi Voice Service fallback & pengaturan default...');
   const voice = new VoiceService();
-  const vRes = await voice.synthesize('Tes suara Mas Dodo');
+  const vRes = await voice.synthesize('Tes suara Amel');
   assert.strictEqual(typeof vRes.ok, 'boolean');
   const defState = getDefaultState();
   assert.strictEqual(defState.settings.giftRatePerDiamond, 100);
   assert.strictEqual(defState.settings.autoMode, true);
   assert.strictEqual(STATION_LEVELS.length, 8);
-  assert.strictEqual(parseDestinationFromComment('Saya mau ke Jepang').destination.name, 'Jepang');
+  assert.strictEqual(parseDestinationFromComment('Saya mau ke Jepang').destination.name, 'Desa Salju Abadi');
   console.log('   OK');
 
   console.log('7. Verifikasi End-to-End HTTP + WebSocket Server + Keamanan .env...');
@@ -202,7 +202,7 @@ async function run() {
   srv.wss.close();
   srv.httpServer.close();
   console.log('   OK');
-  console.log('8. Verifikasi penjawab host Bahasa Indonesia & manifest suara clone...');
+  console.log('8. Verifikasi penjawab host Bahasa Indonesia & manifest suara Amel...');
   const a1 = answerComment({ username: '@budi', text: 'Harga tiket ke Turki berapa?', stationLevel: 2, money: 1000 });
   assert.strictEqual(a1.segments[0].voiceId, 'price_turki');
   const a2 = answerComment({ username: '@siti', text: 'Assalamualaikum Mas', stationLevel: 0, money: 0 });
@@ -215,11 +215,17 @@ async function run() {
   for (const id of Object.keys(HOST_PHRASES)) assert.ok(VOICE_TEXTS[id], `manifest hilang: ${id}`);
   for (const d of DESTINATIONS) {
     for (const t of [...d.acceptReplies, ...d.rejectReplies]) {
-      assert.ok(voiceIdForText(t), `balasan tanpa suara clone: ${t}`);
+      assert.ok(voiceIdForText(t), `balasan tanpa suara Amel: ${t}`);
     }
   }
   assert.strictEqual(getDefaultState().settings.tts, true);
-  console.log(`   OK (${Object.keys(VOICE_TEXTS).length} frasa suara clone)`);
+  // v1.4 nama fantasi + alias kota lama + warga menetap
+  assert.strictEqual(parseDestinationFromComment('Saya mau ke Bandung').destination.name, 'Lembah Awan');
+  assert.strictEqual(parseDestinationFromComment('Tiket ke Turki').destination.name, 'Kota Jamur');
+  assert.strictEqual(parseDestinationFromComment('Saya mau ke Lembah Awan').destination.id, 'bandung');
+  assert.ok(!Object.values(VOICE_TEXTS).some((x) => /Mas Dodo|Stasiun Dodo|Bandung|Turki/.test(x)), 'frasa lama tersisa');
+  assert.deepStrictEqual(getDefaultState().residents, []);
+  console.log(`   OK (${Object.keys(VOICE_TEXTS).length} frasa suara Amel)`);
 
   console.log('\nSEMUA PENGUJIAN BERHASIL!');
 }

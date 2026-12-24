@@ -102,7 +102,7 @@
         <div id="passenger-text" class="bubble-text">...</div>
       </div>
 
-      <!-- Mas Dodo Reply Bubble -->
+      <!-- Amel Reply Bubble -->
       <div id="keeper-bubble" class="speech-bubble keeper-bubble hidden">
         <div class="bubble-header">
           <span class="handle keeper-handle">🎙️ Amel (Penjaga Loket Sobuljou)</span>
@@ -131,7 +131,7 @@
             id="custom-chat-input"
             type="text"
             maxlength="90"
-            placeholder="Ketik komentar... (cth: Saya mau ke Turki)"
+            placeholder="Ketik komentar... (cth: Saya mau ke Lembah Awan)"
             autocomplete="off"
           />
           <button type="submit" class="btn-send-chat" title="Kirim Komentar">Kirim</button>
@@ -306,7 +306,7 @@
         <div class="setting-row">
           <div>
             <div class="setting-title">AI RESPONSE (Gemini API)</div>
-            <div class="setting-desc" id="ai-capability-desc">Balasan humor natural Mas Dodo tanpa mengulang dialog</div>
+            <div class="setting-desc" id="ai-capability-desc">Balasan humor natural Amel tanpa mengulang dialog</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="toggle-ai" checked />
@@ -316,7 +316,7 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-title">VOICE (Clone Suara Mas Dodo)</div>
+            <div class="setting-title">VOICE (Suara Amel)</div>
             <div class="setting-desc" id="voice-capability-desc">Clone suara Mas tertanam di aplikasi, offline, dengan animasi mulut</div>
           </div>
           <label class="switch">
@@ -442,7 +442,7 @@
         <div class="setting-row">
           <div>
             <div class="setting-title">Suara Cadangan TTS Bahasa Indonesia</div>
-            <div class="setting-desc">Untuk kalimat dinamis (nama penonton, nominal); frasa host memakai clone suara Mas</div>
+            <div class="setting-desc">Untuk kalimat dinamis (nama penonton, nominal); frasa host memakai suara Amel</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="toggle-tts" checked />
@@ -461,8 +461,15 @@
           </label>
         </div>
 
+        <div class="setting-row" style="display:block">
+          <div class="setting-title">🏡 Warga Sobuljou (<span id="residents-count">0</span>/100)</div>
+          <div class="setting-desc">Penumpang live yang menetap. Pin agar selalu tampil, atau hapus per warga.</div>
+          <div id="residents-list" style="max-height:180px;overflow:auto;margin-top:8px"></div>
+        </div>
+
         <div class="setting-actions">
           <button id="btn-save-now" class="btn-secondary">💾 Simpan Manual</button>
+          <button id="btn-reset-residents" class="btn-secondary">🏡 Hapus Warga Sobuljou</button>
           <button id="btn-reset-save" class="btn-danger">🗑️ Reset ke Tanah Kosong</button>
         </div>
       </div>

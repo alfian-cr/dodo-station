@@ -25,7 +25,7 @@ export class GeminiCommentReader {
     }
   }
 
-  async generateSpokenText(username = 'Penonton', commentText = '', stationName = 'Stasiun Dodo') {
+  async generateSpokenText(username = 'Penonton', commentText = '', stationName = 'Stasiun Sobuljou') {
     const cleanUser = String(username || 'Penonton').trim().slice(0, 30);
     const cleanComment = String(commentText || '').trim().slice(0, 160);
     if (!cleanComment) return '';
@@ -65,7 +65,7 @@ export class GeminiCommentReader {
     }
   }
 
-  async speakComment({ username = 'Penonton', text = '', stationName = 'Stasiun Dodo', priority = 60, dedupKey = null }) {
+  async speakComment({ username = 'Penonton', text = '', stationName = 'Stasiun Sobuljou', priority = 60, dedupKey = null }) {
     if (!this.audioQueue || !text) return false;
     const spokenText = await this.generateSpokenText(username, text, stationName);
     if (!spokenText) return false;

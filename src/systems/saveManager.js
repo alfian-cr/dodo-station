@@ -12,6 +12,7 @@ export function getDefaultState() {
       rejected: 0,
       missionsCompleted: 0
     },
+    residents: [], // v1.4 warga Sobuljou dari penonton live (maks 100 tersimpan)
     activeMissions: [
       {
         uid: 'init_1',
@@ -27,7 +28,7 @@ export function getDefaultState() {
     settings: {
       quality: 'medium',
       sfx: true,
-      tts: true, // fallback TTS id-ID; suara host utama clone Mas (file lokal)
+      tts: true, // fallback TTS id-ID; suara host utama Amel (file lokal)
       autoChat: true,
       tiktokUsername: '',
       autoMode: true,
@@ -51,6 +52,12 @@ export function loadGameState() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return { state: getDefaultState(), hasExistingSave: false };
     const parsed = JSON.parse(raw);
+    // Migrasi v1.4: backup save lama sekali sebelum format warga ditambah
+    try {
+      if (!localStorage.getItem(SAVE_KEY + '_backup_v131')) {
+        localStorage.setItem(SAVE_KEY + '_backup_v131', raw);
+      }
+    } catch { /* backup gagal tidak boleh menggagalkan load */ }
     const def = getDefaultState();
     const settings = { ...def.settings, ...(parsed.settings || {}) };
     // Migrasi v1.2: save lama menyimpan tts:false sehingga suara host hilang.
@@ -63,7 +70,10 @@ export function loadGameState() {
         ...parsed,
         stats: { ...def.stats, ...(parsed.stats || {}) },
         settings,
-        activeMissions: Array.isArray(parsed.activeMissions) ? parsed.activeMissions : def.activeMissions
+        activeMissions: Array.isArray(parsed.activeMissions) ? parsed.activeMissions : def.activeMissions,
+        residents: Array.isArray(parsed.residents)
+          ? parsed.residents.filter((r) => r && r.handle).slice(-100)
+          : []
       }
     };
   } catch {

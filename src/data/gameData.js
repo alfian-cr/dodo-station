@@ -1,7 +1,7 @@
 /**
- * Data utama game DODO STATION: THE LIVE SIMULATOR
+ * Data utama game SOBULJOU: THE LIVE SIMULATOR
  * Berisi level stasiun (0-7), destinasi, komentar TikTok simulasi,
- * hadiah penonton, template misi, serta generator humor Mas Dodo.
+ * hadiah penonton, template misi, serta generator humor Amel.
  */
 
 export const STATION_LEVELS = [
@@ -11,9 +11,9 @@ export const STATION_LEVELS = [
     cost: 0,
     multiplier: 1.0,
     maxRoutesLabel: 'Jalan Kaki & Niat Baik',
-    description: 'Cuma rumput, patok kayu, dan Mas Dodo yang penuh semangat di bawah matahari.',
+    description: 'Cuma rumput, patok kayu, dan Amel yang penuh semangat di bawah matahari Sobuljou.',
     perks: 'Modal Rp 0 • Penumpang bayar seikhlasnya & saweran LIVE',
-    unlockText: 'Selamat datang di Tanah Kosong Dodo!'
+    unlockText: 'Selamat datang di Tanah Kosong Sobuljou!'
   },
   {
     level: 1,
@@ -23,14 +23,14 @@ export const STATION_LEVELS = [
     maxRoutesLabel: 'Rute Lokal & Angkot Estafet',
     description: 'Kios kayu beratap seng lengkap dengan jendela tiket, stempel, dan bel meja.',
     perks: 'Tarif tiket +35% • Kios teduh & interaksi stempel',
-    unlockText: 'Loket Sederhana berdiri! Mas Dodo gak kepanasan lagi!'
+    unlockText: 'Loket Sederhana berdiri! Amel gak kepanasan lagi!'
   },
   {
     level: 2,
     name: 'Peron',
     cost: 45000,
     multiplier: 1.8,
-    maxRoutesLabel: 'Rute Regional Jawa-Bali',
+    maxRoutesLabel: 'Rute Antar Lembah Sobuljou',
     description: 'Peron beton rapi dengan garis kuning pengaman, bangku tunggu, dan lampu taman.',
     perks: 'Tarif tiket +80% • Penumpang bisa menunggu nyaman di peron',
     unlockText: 'Peron resmi dibuka! Penumpang gak perlu duduk di tanah!'
@@ -43,269 +43,210 @@ export const STATION_LEVELS = [
     maxRoutesLabel: 'Jalur Kereta Antar Kota',
     description: 'Rel baja kokoh lengkap dengan sinyal perlintasan. Kereta api asli mulai melintas!',
     perks: 'MEMBUKA KERETA API BERGERAK • Tarif x2.4!',
-    unlockText: 'REL KERETA SELESAI! Kereta Api Dodo Ekspres segera meluncur!'
+    unlockText: 'REL KERETA SELESAI! Kereta Api Sobuljou Ekspres segera meluncur!'
   },
   {
     level: 4,
     name: 'Stasiun Kecil',
     cost: 220000,
     multiplier: 3.2,
-    maxRoutesLabel: 'Kereta Ekspres Nusantara',
+    maxRoutesLabel: 'Kereta Ekspres Negeri Awan',
     description: 'Bangunan stasiun bata bergaya klasik dengan menara jam dan papan nama megah.',
     perks: 'Tarif x3.2 • Bonus reputasi penonton lebih tinggi',
-    unlockText: 'Stasiun Kecil Dodo resmi beroperasi dengan menara jam!'
+    unlockText: 'Stasiun Kecil Sobuljou resmi beroperasi dengan menara jam!'
   },
   {
     level: 5,
     name: 'Stasiun Kota',
     cost: 480000,
     multiplier: 4.5,
-    maxRoutesLabel: 'Seluruh Nusantara & VIP',
+    maxRoutesLabel: 'Seluruh Negeri Awan & VIP',
     description: 'Terminal kota modern dengan kanopi kaca, papan jadwal digital, dan kedai kopi.',
     perks: 'Tarif x4.5 • Penonton & gift TikTok makin ramai',
     unlockText: 'Stasiun Kota megah! Penumpang antre sampai luar!'
   },
   {
     level: 6,
-    name: 'Stasiun Internasional',
+    name: 'Stasiun Negeri Awan',
     cost: 950000,
     multiplier: 6.5,
-    maxRoutesLabel: 'Turki, Jepang, Amerika & Dunia',
-    description: 'Hub lintas benua dengan bendera negara, ruang tunggu VIP, dan kereta peluru!',
-    perks: 'MEMBUKA RUTE INTERNASIONAL (Turki, Jepang, AS) • Tarif x6.5',
-    unlockText: 'STASIUN INTERNASIONAL! Sekarang ke Turki pun ada relnya!'
+    maxRoutesLabel: 'Kota Jamur, Desa Salju Abadi, Hutan Pinus Biru',
+    description: 'Hub lintas negeri awan dengan bendera fantasi, ruang tunggu VIP, dan kereta peluru!',
+    perks: 'MEMBUKA RUTE NEGERI AWAN (Kota Jamur, Desa Salju Abadi, Hutan Pinus Biru) • Tarif x6.5',
+    unlockText: 'STASIUN NEGERI AWAN! Sekarang ke Kota Jamur pun ada relnya!'
   },
   {
     level: 7,
     name: 'Stasiun Futuristik',
     cost: 2000000,
     multiplier: 10.0,
-    maxRoutesLabel: 'Dunia, Mars & Antar Dimensi',
+    maxRoutesLabel: 'Puncak Bintang & Antar Dimensi',
     description: 'Terminal maglev bercahaya neon dengan gerbang hologram dan kereta anti-gravitasi!',
     perks: 'MEMBUKA KERETA MAGLEV NEON • Semua tujuan absurd diterima! Tarif x10',
-    unlockText: 'ERA FUTURISTIK TERCAPAI! Dodo Station jadi pusat galaksi!'
+    unlockText: 'ERA FUTURISTIK TERCAPAI! Sobuljou jadi pusat galaksi!'
   }
 ];
 
 export const DESTINATIONS = [
   {
-    id: 'bandung',
-    name: 'Bandung',
-    category: 'Lokal',
-    minLevel: 1,
-    baseFare: 6000,
+    id: 'warung', destinationId: 'taman-kunang-kunang', name: 'Taman Kunang-Kunang', category: 'Lokal Sobuljou', minLevel: 0, baseFare: 4000,
+    aliases: ['warung sebelah', 'warung', 'ujung gang'],
     requests: [
-      'Saya mau ke Bandung, Mas! Mau cari seblak.',
-      'Bang, tiket ke Bandung satu! Yang deket jendela ya.',
-      'Mas Dodo, anterin ke Bandung dong, mau ngadem.'
+      'Kak Amel, saya mau ke Taman Kunang-Kunang, lampunya lagi bagus-bagusnya!',
+      'Tiket ke Taman Kunang-Kunang satu ya, yang deket bangku bunga.'
     ],
     acceptReplies: [
-      'Bandung siap! Jangan lupa beli batagor buat Mas Dodo ya!',
-      'Tiket Bandung meluncur! Hati-hati kena macet di hati mantan.'
+      'Taman Kunang-Kunang siap! Hati-hati, kunang-kunangnya suka ikut pulang!',
+      'Oke diterima! Jalan pelan-pelan ya, tamannya lagi berkilau.'
     ],
-    rejectReplies: [
-      'Waduh, masinisnya lagi ngantre seblak level 10, ditunda dulu ya!'
-    ]
+    rejectReplies: ['Ke Taman Kunang-Kunang tinggal jalan santai aja kali, gak usah beli tiket!']
   },
   {
-    id: 'jogja',
-    name: 'Yogyakarta',
-    category: 'Antar Kota',
-    minLevel: 3,
-    baseFare: 9500,
+    id: 'kampung', destinationId: 'kampung-pelangi', name: 'Kampung Pelangi', category: 'Lokal Sobuljou', minLevel: 0, baseFare: 5500,
+    aliases: ['kampung halaman', 'pulang kampung', 'mudik', 'kampung'],
     requests: [
-      'Saya mau ke Jogja, Mas. Kangen Malioboro!',
-      'Tiket ke Yogyakarta dong, mau makan gudeg tengah malam.'
+      'Saya mau pulang ke Kampung Pelangi, Kak Amel! Kangen masakan ibu.',
+      'Tiket mudik ke Kampung Pelangi satu ya Kak Amel!'
     ],
     acceptReplies: [
-      'Jogja istimewa! Selamat menikmati gudeg dan angin Malioboro!',
-      'Berangkat ke Jogja! Awas baper kalau denger lagu di Tugu.'
-    ],
-    rejectReplies: [
-      'Relnya belum nyambung sampai Tugu, Kak! Baru sampai semak belukar ini!'
-    ]
-  },
-  {
-    id: 'surabaya',
-    name: 'Surabaya',
-    category: 'Antar Kota',
-    minLevel: 3,
-    baseFare: 11000,
-    requests: [
-      'Mas, saya mau ke Surabaya! Urusan bisnis penting nih.',
-      'Ke Surabaya satu dong, sebelum panasnya makin nambah!'
-    ],
-    acceptReplies: [
-      'Surabaya siap! Jangan lupa bawa kipas angin pribadi ya Bos!',
-      'Tiket Surabaya dicetak! Sukses terus bisnisnya, Bosku!'
-    ],
-    rejectReplies: [
-      'Surabaya jauh, Mas! Ini stasiun aja masih bentuk tanah kapling!'
-    ]
-  },
-  {
-    id: 'bali',
-    name: 'Bali',
-    category: 'Nusantara',
-    minLevel: 4,
-    baseFare: 14500,
-    requests: [
-      'Saya mau ke Bali, Mas! Butuh vitamin sea!',
-      'Tiket kereta ke Bali ada gak bang? Mau lihat sunset.'
-    ],
-    acceptReplies: [
-      'Bali siap! Kereta kita lewat jembatan apung spesial Dodo Express!',
-      'Cus ke Bali! Jangan lupa oleh-oleh pie susu buat penonton LIVE!'
-    ],
-    rejectReplies: [
-      'Ke Bali relnya ketahan selat, Kak! Tunggu stasiun gede dulu!'
-    ]
-  },
-  {
-    id: 'turki',
-    name: 'Turki',
-    category: 'Internasional',
-    minLevel: 6,
-    baseFare: 26000,
-    requests: [
-      'Saya mau ke Turki!',
-      'Mas Dodo, jual tiket ke Turki gak? Mau naik balon udara Cappadocia!'
-    ],
-    acceptReplies: [
-      'Turki lewat jalur sutra Dodo International! Selamat naik balon udara!',
-      'Tiket ke Turki disahkan! Nanti jangan lupa salam buat kucing Istanbul!'
-    ],
-    rejectReplies: [
-      'Turki? Tiketnya ada, relnya belum ada, Pak!'
-    ]
-  },
-  {
-    id: 'jepang',
-    name: 'Jepang',
-    category: 'Internasional',
-    minLevel: 6,
-    baseFare: 28000,
-    requests: [
-      'Saya mau ke Jepang! Mau ketemu anime favorit.',
-      'Mas, satu tiket ke Tokyo Jepang ya, pulang pergi!'
-    ],
-    acceptReplies: [
-      'Irasshaimase! Shinkansen Dodo siap meluncur ke Tokyo!',
-      'Ke Jepang diterima! Nanti di Akihabara beliin Mas Dodo action figure ya!'
-    ],
-    rejectReplies: [
-      'Jepang? Di sini aja gerbongnya masih pakai gerobak dorong, Kak!'
-    ]
-  },
-  {
-    id: 'amerika',
-    name: 'Amerika',
-    category: 'Internasional',
-    minLevel: 6,
-    baseFare: 30000,
-    requests: [
-      'Saya mau ke Amerika! Mau foto sama Patung Liberty.',
-      'Bang, jurusan New York Amerika lewat sini gak?'
-    ],
-    acceptReplies: [
-      'Welcome to Dodo Airlines—eh, Dodo Train to New York! Berangkat!',
-      'Amerika oke! Jangan lupa pakai jaket, di Samudra Pasifik anginnya kenceng!'
-    ],
-    rejectReplies: [
-      'Amerika? Masinis kita aja bahasa Inggrisnya masih "yes no maybe"!'
-    ]
-  },
-  {
-    id: 'korea',
-    name: 'Korea Selatan',
-    category: 'Internasional',
-    minLevel: 6,
-    baseFare: 27000,
-    requests: [
-      'Saya mau ke Korea, mau ketemu oppa!',
-      'Mas Dodo, tiket ke Seoul satu! Urgent banget nih!'
-    ],
-    acceptReplies: [
-      'Annyeonghaseyo! Tiket ke Seoul mendarat mulus!',
-      'Berangkat ke Korea! Kalau ketemu oppa bilangin Mas Dodo juga mirip dikit!'
-    ],
-    rejectReplies: [
-      'Ke Korea belum ada jalur K-Train, Kak! Sabar ya, oppa-nya juga lagi antre!'
-    ]
-  },
-  {
-    id: 'mars',
-    name: 'Planet Mars',
-    category: 'Futuristik',
-    minLevel: 7,
-    baseFare: 50000,
-    requests: [
-      'Saya mau ke Mars! Bosen di Bumi macet terus.',
-      'Mas, kereta ke Planet Mars berangkat jam berapa?'
-    ],
-    acceptReplies: [
-      'Maglev Anti-Gravitasi siap melesat ke Planet Mars! Pakai helmnya ya!',
-      'Tiket ke Mars diterima! Jangan lupa bawa oksigen cadangan!'
-    ],
-    rejectReplies: [
-      'Ke Mars?! Stasiun kita aja belum punya gerbang luar angkasa, Bro!'
-    ]
-  },
-  {
-    id: 'atlantis',
-    name: 'Atlantis',
-    category: 'Futuristik',
-    minLevel: 7,
-    baseFare: 45000,
-    requests: [
-      'Saya mau ke Atlantis, mau berenang bareng duyung.',
-      'Bang, ada tiket kereta bawah laut ke Atlantis?'
-    ],
-    acceptReplies: [
-      'Kereta Selam Neon Dodo meluncur ke Atlantis! Jangan lupa kacamata renang!',
-      'Atlantis disetujui! Hati-hati keretanya agak lembap!'
-    ],
-    rejectReplies: [
-      'Atlantis? Keretanya nanti konslet kena air laut, Kak!'
-    ]
-  },
-  {
-    id: 'warung',
-    name: 'Warung Sebelah',
-    category: 'Lokal',
-    minLevel: 0,
-    baseFare: 4000,
-    requests: [
-      'Mas, saya cuma mau ke warung sebelah tapi males jalan.',
-      'Tiket ke ujung gang satu dong Mas Dodo!'
-    ],
-    acceptReplies: [
-      'Siap! Ini tiket VIP jalan kaki 15 langkah ke warung sebelah!',
-      'Oke diterima! Sekalian nitip gorengan tempe ya Kak!'
-    ],
-    rejectReplies: [
-      'Ke warung sebelah tinggal ngesot aja kali, gak usah beli tiket!'
-    ]
-  },
-  {
-    id: 'kampung',
-    name: 'Kampung Halaman',
-    category: 'Lokal',
-    minLevel: 0,
-    baseFare: 5500,
-    requests: [
-      'Saya mau pulang kampung, Mas! Kangen masakan ibu.',
-      'Tiket mudik ke kampung satu ya Mas Dodo!'
-    ],
-    acceptReplies: [
-      'Pulang kampung selalu diutamakan! Salam hangat buat keluarga di rumah!',
+      'Pulang ke Kampung Pelangi selalu diutamakan! Salam hangat buat keluarga di rumah!',
       'Tiket mudik disahkan! Hati-hati di jalan, jangan lupa bawa rindu!'
     ],
-    rejectReplies: [
-      'Waduh, bus mudiknya baru lewat barusan, tunggu misi khusus aja ya!'
-    ]
+    rejectReplies: ['Waduh, kereta pelanginya baru lewat barusan, tunggu misi khusus aja ya!']
+  },
+  {
+    id: 'bandung', destinationId: 'lembah-awan', name: 'Lembah Awan', category: 'Antar Lembah', minLevel: 1, baseFare: 6000,
+    aliases: ['bandung'],
+    requests: [
+      'Saya mau ke Lembah Awan, Kak Amel! Mau naik balon udara di atas awan.',
+      'Kak, tiket ke Lembah Awan satu! Yang deket jendela ya.',
+      'Amel, anterin ke Lembah Awan dong, mau lihat awan dari dekat.'
+    ],
+    acceptReplies: [
+      'Lembah Awan siap! Jangan lupa bawa jaket, angin awannya sejuk banget!',
+      'Tiket Lembah Awan meluncur! Hati-hati kesasar di hati mantan.'
+    ],
+    rejectReplies: ['Waduh, masinisnya lagi ngantre balon udara, ditunda dulu ya!']
+  },
+  {
+    id: 'jogja', destinationId: 'bukit-lonceng', name: 'Bukit Lonceng', category: 'Antar Lembah', minLevel: 3, baseFare: 9500,
+    aliases: ['yogyakarta', 'jogja'],
+    requests: [
+      'Saya mau ke Bukit Lonceng, Kak Amel. Kangen bunyi loncengnya!',
+      'Tiket ke Bukit Lonceng dong, mau lihat matahari terbit dari bukitnya.'
+    ],
+    acceptReplies: [
+      'Bukit Lonceng istimewa! Selamat mendengar loncengnya berbunyi sendiri!',
+      'Berangkat ke Bukit Lonceng! Awas baper dengar dentangnya.'
+    ],
+    rejectReplies: ['Relnya belum nyambung sampai Bukit Lonceng, Kak! Baru sampai semak belukar ini!']
+  },
+  {
+    id: 'surabaya', destinationId: 'pelabuhan-langit', name: 'Pelabuhan Langit', category: 'Antar Lembah', minLevel: 3, baseFare: 11000,
+    aliases: ['surabaya'],
+    requests: [
+      'Kak Amel, saya mau ke Pelabuhan Langit! Mau lihat kapal terbang berlabuh.',
+      'Ke Pelabuhan Langit satu dong, sebelum kabutnya turun!'
+    ],
+    acceptReplies: [
+      'Pelabuhan Langit siap! Jangan lupa bawa syal, angin langitnya kencang!',
+      'Tiket Pelabuhan Langit dicetak! Sukses terus perjalanannya, Bosku!'
+    ],
+    rejectReplies: ['Pelabuhan Langit jauh, Kak! Ini stasiun aja masih bentuk tanah kapling!']
+  },
+  {
+    id: 'bali', destinationId: 'danau-cermin', name: 'Danau Cermin', category: 'Negeri Awan', minLevel: 4, baseFare: 14500,
+    aliases: ['bali'],
+    requests: [
+      'Saya mau ke Danau Cermin, Kak Amel! Butuh vitamin air!',
+      'Tiket kereta ke Danau Cermin ada gak kak? Mau lihat pantulan bintangnya.'
+    ],
+    acceptReplies: [
+      'Danau Cermin siap! Kereta kita lewat jembatan kabut spesial Sobuljou!',
+      'Cus ke Danau Cermin! Jangan lupa bawa kamera buat penonton LIVE!'
+    ],
+    rejectReplies: ['Ke Danau Cermin relnya ketahan kabut tebal, Kak! Tunggu stasiun gede dulu!']
+  },
+  {
+    id: 'korea', destinationId: 'sungai-bintang', name: 'Sungai Bintang', category: 'Negeri Awan', minLevel: 6, baseFare: 27000,
+    aliases: ['korea selatan', 'korea', 'seoul'],
+    requests: [
+      'Saya mau ke Sungai Bintang, mau lihat airnya berkelip!',
+      'Kak Amel, tiket ke Sungai Bintang satu! Urgent banget nih!'
+    ],
+    acceptReplies: [
+      'Sungai Bintang siap! Tiketmu berkilau seperti airnya!',
+      'Berangkat ke Sungai Bintang! Kalau dapat bintang jatuh, titip satu buat Amel ya!'
+    ],
+    rejectReplies: ['Ke Sungai Bintang belum ada jalur keretanya, Kak! Sabar ya, bintangnya juga lagi antre!']
+  },
+  {
+    id: 'turki', destinationId: 'kota-jamur', name: 'Kota Jamur', category: 'Negeri Awan', minLevel: 6, baseFare: 26000,
+    aliases: ['turki', 'cappadocia'],
+    requests: [
+      'Saya mau ke Kota Jamur!',
+      'Kak Amel, jual tiket ke Kota Jamur gak? Mau lihat rumah jamur raksasa!'
+    ],
+    acceptReplies: [
+      'Kota Jamur lewat jalur hutan Sobuljou! Selamat melihat rumah jamur raksasa!',
+      'Tiket ke Kota Jamur disahkan! Nanti beliin Amel payung jamur ya!'
+    ],
+    rejectReplies: ['Kota Jamur? Tiketnya ada, relnya belum ada, Kak!']
+  },
+  {
+    id: 'jepang', destinationId: 'desa-salju-abadi', name: 'Desa Salju Abadi', category: 'Negeri Awan', minLevel: 6, baseFare: 28000,
+    aliases: ['jepang', 'tokyo'],
+    requests: [
+      'Saya mau ke Hutan Pinus Biru! Mau ngadem di bawah pohonnya.',
+      'Kak, satu tiket ke Desa Salju Abadi ya, pulang pergi!'
+    ],
+    acceptReplies: [
+      'Desa Salju Abadi siap! Kereta Sobuljou meluncur ke negeri salju!',
+      'Ke Desa Salju Abadi diterima! Nanti bawain Amel bola salju ya!'
+    ],
+    rejectReplies: ['Desa Salju Abadi? Di sini aja gerbongnya masih pakai gerobak dorong, Kak!']
+  },
+  {
+    id: 'amerika', destinationId: 'hutan-pinus-biru', name: 'Hutan Pinus Biru', category: 'Negeri Awan', minLevel: 6, baseFare: 30000,
+    aliases: ['amerika', 'new york', 'usa'],
+    requests: [
+      'Saya mau ke Desa Salju Abadi! Mau main salju sepuasnya.',
+      'Kak, jurusan Hutan Pinus Biru lewat sini gak?'
+    ],
+    acceptReplies: [
+      'Hutan Pinus Biru berangkat! Jangan lupa bawa bekal piknik ya!',
+      'Hutan Pinus Biru oke! Di sana angin pinusnya sejuk, pegangan yang erat!'
+    ],
+    rejectReplies: ['Hutan Pinus Biru? Masinis kita aja belum punya peta hutannya!']
+  },
+  {
+    id: 'atlantis', destinationId: 'air-terjun-pelangi', name: 'Air Terjun Pelangi', category: 'Dunia Tersembunyi', minLevel: 7, baseFare: 45000,
+    aliases: ['atlantis'],
+    requests: [
+      'Saya mau ke Air Terjun Pelangi, mau lihat pelangi dobel.',
+      'Kak, ada tiket kereta ke Air Terjun Pelangi?'
+    ],
+    acceptReplies: [
+      'Kereta Sobuljou meluncur ke Air Terjun Pelangi! Jangan lupa jas hujan!',
+      'Air Terjun Pelangi disetujui! Hati-hati keretanya agak lembap!'
+    ],
+    rejectReplies: ['Air Terjun Pelangi? Keretanya nanti konslet kena percikan air, Kak!']
+  },
+  {
+    id: 'mars', destinationId: 'puncak-bintang', name: 'Puncak Bintang', category: 'Dunia Tersembunyi', minLevel: 7, baseFare: 50000,
+    aliases: ['planet mars', 'mars', 'bulan', 'angkasa'],
+    requests: [
+      'Saya mau ke Puncak Bintang! Bosen di darat macet terus.',
+      'Kak, kereta ke Puncak Bintang berangkat jam berapa?'
+    ],
+    acceptReplies: [
+      'Maglev Anti-Gravitasi siap melesat ke Puncak Bintang! Pakai helmnya ya!',
+      'Tiket ke Puncak Bintang diterima! Jangan lupa bawa oksigen cadangan!'
+    ],
+    rejectReplies: ['Ke Puncak Bintang?! Stasiun kita aja belum punya gerbang bintang, Kak!']
   }
 ];
+
 
 export const TIKTOK_PROFILES = [
   { handle: '@andi_gaming99', color: '#38bdf8' },
@@ -323,17 +264,17 @@ export const TIKTOK_PROFILES = [
 ];
 
 export const RANDOM_BANTER_COMMENTS = [
-  'Semangat Mas Dodo! Dari tanah kosong jadi stasiun kece!',
+  'Semangat Amel! Dari tanah kosong jadi stasiun kece!',
   'Ngakak terus nonton live ini 😂',
   'Bangun loketnya bang biar gak kepanasan!',
-  'Spill harga tiket ke Turki bang!',
-  'Mas Dodo mirip penjaga loket komplek saya wkwk',
+  'Spill harga tiket ke Lembah Awan kak!',
+  'Kak Amel penjaga loket paling sabar wkwk',
   'Gas terus sampai Stasiun Futuristik 🚀',
-  'Jangan lupa minum air putih Mas Dodo!',
+  'Jangan lupa minum air putih Kak Amel!',
   'Penumpangnya random banget hari ini 🤣',
   'Tap-tap layar biar rame live-nya!! ❤️',
   'Kapan keretanya lewat nih? Pengen denger klaksonnya!',
-  'Salam dari Bekasi bang! 🚂',
+  'Salam dari Kampung Pelangi kak! 🚂',
   'Penjaga loket paling sabar se-TikTok!'
 ];
 
@@ -342,7 +283,7 @@ export const LIVE_GIFTS = [
   { name: 'Kopi Susu', icon: '☕', reward: 5000 },
   { name: 'Topi Masinis', icon: '🧢', reward: 8500 },
   { name: 'Kereta Mini', icon: '🚂', reward: 15000 },
-  { name: 'Roket Dodo', icon: '🚀', reward: 25000 }
+  { name: 'Roket Sobuljou', icon: '🚀', reward: 25000 }
 ];
 
 export const MISSION_TEMPLATES = [
@@ -404,15 +345,10 @@ export function parseDestinationFromComment(text) {
   const lower = (text || '').toLowerCase();
 
   for (const dest of DESTINATIONS) {
-    if (
-      lower.includes(dest.name.toLowerCase()) ||
-      lower.includes(dest.id) ||
-      (dest.id === 'jogja' && lower.includes('jogja')) ||
-      (dest.id === 'korea' && (lower.includes('korea') || lower.includes('seoul'))) ||
-      (dest.id === 'jepang' && (lower.includes('tokyo') || lower.includes('jepang'))) ||
-      (dest.id === 'amerika' && (lower.includes('amerika') || lower.includes('new york') || lower.includes('usa'))) ||
-      (dest.id === 'mars' && (lower.includes('bulan') || lower.includes('mars') || lower.includes('angkasa')))
-    ) {
+    // Nama fantasi baru + alias nama kota lama: komentar lama tetap
+    // dikenali dan diarahkan ke padanan fantasinya (id tetap, save aman).
+    const names = [dest.name.toLowerCase(), ...(dest.aliases || [])];
+    if (names.some((n) => lower.includes(n))) {
       return { destination: dest, isCustom: false, customPlace: dest.name };
     }
   }
@@ -446,7 +382,7 @@ export function parseDestinationFromComment(text) {
 }
 
 /**
- * Menghasilkan respon humor bahasa Indonesia yang natural untuk Mas Dodo
+ * Menghasilkan respon humor bahasa Indonesia yang natural untuk Amel
  * berdasarkan keputusan (ACCEPT / REJECT / MISSION) dan level stasiun saat ini.
  */
 export function generateKeeperResponse(dest, decision, stationLevel) {
@@ -455,7 +391,7 @@ export function generateKeeperResponse(dest, decision, stationLevel) {
 
   if (decision === 'ACCEPT') {
     if (stationLevel === 0 && dest.minLevel >= 3) {
-      return 'Wah, jauh banget itu! Stasiunnya aja masih rumput, tapi oke deh Mas Dodo kasih tiket jalan kaki dulu!';
+      return 'Wah, jauh banget itu! Stasiunnya aja masih rumput, tapi oke deh Amel kasih tiket jalan kaki dulu!';
     }
     if (!canServeProperly) {
       return 'Jalurnya belum resmi sih, tapi demi penonton LIVE, naik transit estafet dulu ya!';
@@ -471,5 +407,5 @@ export function generateKeeperResponse(dest, decision, stationLevel) {
   }
 
   // MISSION
-  return 'Bantu Mas Dodo kerjain Misi Khusus dulu ya! Penonton jadi saksi!';
+  return 'Bantu Amel kerjain Misi Khusus dulu ya! Penonton jadi saksi!';
 }

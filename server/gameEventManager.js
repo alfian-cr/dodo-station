@@ -82,7 +82,7 @@ export class GameEventManager {
       this.welcomedUsers.delete(oldest);
     }
 
-    const text = `Selamat datang Kak ${cleanName} di Stasiun Dodo! Mau beli tiket ke mana nih?`;
+    const text = `Selamat datang Kak ${cleanName} di Stasiun Sobuljou! Mau beli tiket ke mana nih?`;
     this.broadcast({
       type: 'audience_voice_event',
       payload: {

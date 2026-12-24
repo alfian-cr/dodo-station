@@ -1,8 +1,7 @@
 /**
- * HostBrain - Penjawab lokal Mas Dodo berbahasa Indonesia.
+ * HostBrain - Penjawab lokal Amel berbahasa Indonesia.
  * Rule-based + template bervariasi, paham konteks game (level, uang, destinasi).
- * Setiap jawaban utama memakai frasa tetap yang sudah direkam dengan clone
- * suara Mas (assets/voice/*.mp3, lihat voiceManifest.js). Bagian dinamis
+ * Setiap jawaban utama memakai frasa tetap yang sudah direkam dengan suara Amel (assets/voice/*.mp3, lihat voiceManifest.js). Bagian dinamis
  * (nama penonton, nominal uang) dikirim sebagai segmen TTS id-ID.
  * Jalur AI API (Gemini) tetap opsional lewat GeminiCommentReader dan hanya
  * aktif bila pengguna mengisi API key-nya sendiri; tidak ada kunci tertanam.
@@ -14,51 +13,53 @@ const FARE_WORDS = {
   9500: 'sembilan ribu lima ratus', 11000: 'sebelas ribu',
   14500: 'empat belas ribu lima ratus', 26000: 'dua puluh enam ribu',
   27000: 'dua puluh tujuh ribu', 28000: 'dua puluh delapan ribu',
+  30000: 'tiga puluh ribu',
   45000: 'empat puluh lima ribu', 50000: 'lima puluh ribu'
 };
 
-/** Frasa tetap host yang direkam clone suara Mas. id -> teks persis. */
+/** Frasa tetap host yang direkam suara Amel. id -> teks persis. */
 export const HOST_PHRASES = {
-  greeting_start: 'Halo penonton! Selamat datang di Stasiun Dodo! Mas Dodo siap jaga loket, ayo ketik tujuanmu di komentar!',
-  voice_on: 'Suara Mas Dodo aktif!',
+  greeting_start: 'Halo penonton! Selamat datang di Stasiun Sobuljou! Amel siap jaga loket, ayo ketik tujuanmu di komentar!',
+  voice_on: 'Suara Amel aktif!',
   joke_1: 'Halo penonton! Jangan lupa tap-tap layar biar stasiun makin rame!',
-  joke_2: 'Mas Dodo siap melayani dari tanah kosong sampai luar angkasa!',
-  joke_3: 'Ada yang mau ke Turki? Tunggu stasiun naik level ya, ges ya!',
-  ann_1: 'Perhatian penumpang, Stasiun Dodo sedang melayani antrean tiket. Silakan ketik tujuanmu di kolom komentar!',
-  ann_2: 'Informasi peron, kereta api ekspres siap berangkat. Harap antre dengan tertib di depan loket Mas Dodo.',
-  ann_test: 'Perhatian seluruh penumpang, loket Mas Dodo sedang buka! Ayo sebutkan tujuan perjalananmu!',
+  joke_2: 'Amel siap melayani dari tanah kosong sampai Pelabuhan Langit!',
+  joke_3: 'Ada yang mau ke Lembah Awan? Tunggu stasiun naik level ya, ges ya!',
+  ann_1: 'Perhatian penumpang, Stasiun Sobuljou sedang melayani antrean tiket. Silakan ketik tujuanmu di kolom komentar!',
+  ann_2: 'Informasi peron, kereta api ekspres siap berangkat. Harap antre dengan tertib di depan loket Amel.',
+  ann_test: 'Perhatian seluruh penumpang, loket Amel sedang buka! Ayo sebutkan tujuan perjalananmu!',
   gift_thanks: 'Wah, terima kasih banyak gift-nya! Stasiun kita makin semangat nih!',
-  mission_claim: 'Misi selesai! Hadiahnya sudah masuk, terima kasih sudah membantu Mas Dodo!',
+  mission_claim: 'Misi selesai! Hadiahnya sudah masuk, terima kasih sudah membantu Amel!',
   mission_new: 'Ada misi baru nih! Selesaikan ya, hadiahnya lumayan buat bangun stasiun!',
   upgrade_kurang: 'Uangnya belum cukup, Kak. Kumpulkan dulu dari tiket dan gift penonton ya!',
   bell_sapa: 'Ding ding! Loket dibuka, ayo siapa berikutnya yang mau beli tiket?',
-  ans_halo_1: 'Halo juga, Kak! Selamat datang di Stasiun Dodo, mau pergi ke mana hari ini?',
+  ans_halo_1: 'Halo juga, Kak! Selamat datang di Stasiun Sobuljou, mau pergi ke mana hari ini?',
   ans_salam: 'Waalaikumsalam! Semoga sehat selalu, Kak. Mau tiket ke mana nih?',
-  ans_kabar: 'Alhamdulillah Mas Dodo sehat dan semangat! Kamu gimana, sudah siap jalan-jalan?',
-  ans_harga_umum: 'Harga tiket tergantung tujuan, Kak. Sebutkan kotanya, nanti Mas Dodo kasih tahu harganya!',
-  ans_jadwal_1: 'Kereta berangkat begitu tiketmu Mas Dodo stempel, Kak. Jadi jangan sampai ketinggalan ya!',
+  ans_kabar: 'Alhamdulillah Amel sehat dan semangat! Kamu gimana, sudah siap jalan-jalan?',
+  ans_harga_umum: 'Harga tiket tergantung tujuan, Kak. Sebutkan tujuannya, nanti Amel kasih tahu harganya!',
+  ans_jadwal_1: 'Kereta berangkat begitu tiketmu Amel stempel, Kak. Jadi jangan sampai ketinggalan ya!',
   ans_gift_cara: 'Kalau mau kasih gift, tap ikon hadiah di layar ya, Kak. Gift-mu membantu stasiun naik level!',
-  ans_puji_1: 'Wah, terima kasih pujiannya, Kak! Mas Dodo jadi makin semangat jaga loket!',
+  ans_puji_1: 'Wah, terima kasih pujiannya, Kak! Amel jadi makin semangat jaga loket!',
   ans_semangat: 'Siap, semangat terus! Dari tanah kosong kita bangun sampai stasiun futuristik!',
   ans_kereta_kapan: 'Keretanya lewat sebentar lagi, Kak. Bunyikan belnya biar masinisnya dengar!',
   ans_level_cara: 'Stasiun naik level pakai uang hasil tiket dan gift, Kak. Kumpulkan terus, lalu tekan tombol bangun!',
   ans_uang_cara: 'Uang didapat dari melayani penumpang dan gift penonton, Kak. Makin rame, makin cepat kaya!',
   ans_misi: 'Misi bisa dilihat di tombol misi, Kak. Selesaikan misinya, dapat hadiah uang buat bangun stasiun!',
-  ans_tiket_cara: 'Cara beli tiket gampang, Kak. Ketik saja tujuanmu di komentar, misalnya mau ke Bandung!',
+  ans_tiket_cara: 'Cara beli tiket gampang, Kak. Ketik saja tujuanmu di komentar, misalnya mau ke Lembah Awan!',
   ans_terima_kasih: 'Sama-sama, Kak! Senang bisa melayani. Hati-hati di jalan ya!',
-  ans_antre: 'Sabar ya, Kak, antreannya lagi jalan. Mas Dodo layani satu-satu biar adil!',
+  ans_antre: 'Sabar ya, Kak, antreannya lagi jalan. Amel layani satu-satu biar adil!',
   ans_lucu: 'Penonton di sini memang paling lucu! Tap-tap layar terus ya!',
-  ans_siapa: 'Saya Mas Dodo, penjaga loket Stasiun Dodo. Dari tanah kosong, kita bangun stasiun impian bareng penonton!',
-  ans_makan: 'Mas Dodo sudah makan, Kak, terima kasih sudah perhatian. Kamu juga jangan lupa makan ya!',
-  ans_fallback_1: 'Siap, Kak! Mas Dodo dengar kok. Kalau mau beli tiket, ketik tujuanmu ya!',
-  ans_fallback_2: 'Oke, dicatat, Kak! Sambil menunggu, tap-tap layar biar live-nya makin rame!'
+  ans_siapa: 'Saya Amel, penjaga loket Stasiun Sobuljou. Dari tanah kosong, kita bangun stasiun impian bareng penonton!',
+  ans_makan: 'Amel sudah makan, Kak, terima kasih sudah perhatian. Kamu juga jangan lupa makan ya!',
+  ans_fallback_1: 'Siap, Kak! Amel dengar kok. Kalau mau beli tiket, ketik tujuanmu ya!',
+  ans_fallback_2: 'Oke, dicatat, Kak! Sambil menunggu, tap-tap layar biar live-nya makin rame!',
+  resident_settle: 'Selamat menetap jadi warga Sobuljou! Rumah barumu di desa ini ya!'
 };
 
 // Harga tiket per destinasi (frasa tetap, bersuara clone)
 for (const d of DESTINATIONS) {
   const fare = FARE_WORDS[d.baseFare] || `${d.baseFare}`;
   HOST_PHRASES[`price_${d.id}`] =
-    `Tiket ke ${d.name} harganya mulai ${fare} rupiah ya, Kak. Mau Mas Dodo cetakkan sekarang?`;
+    `Tiket ke ${d.name} harganya mulai ${fare} rupiah ya, Kak. Mau Amel cetakkan sekarang?`;
 }
 HOST_PHRASES.ans_rute = 'Rute itu dibuka seiring stasiun naik level ya, Kak. Bantu kumpulkan gift biar cepat terbuka!';
 HOST_PHRASES.ans_level_info = 'Stasiun kita terus naik level berkat penonton! Terus dukung ya, Kak, biar makin megah!';
@@ -67,10 +68,7 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 function findDestination(lower) {
   return DESTINATIONS.find((d) =>
-    lower.includes(d.name.toLowerCase()) || lower.includes(d.id) ||
-    (d.id === 'jogja' && lower.includes('jogja')) ||
-    (d.id === 'jepang' && lower.includes('tokyo')) ||
-    (d.id === 'korea' && lower.includes('seoul')));
+    [d.name.toLowerCase(), ...(d.aliases || [])].some((n) => lower.includes(n)));
 }
 
 /**
@@ -98,7 +96,7 @@ export function answerComment({ username = '', text = '', stationLevel = 0, mone
   if (/\b(halo|hai|hello|hei|pagi|siang|sore|malam)\b/.test(lower) && !dest)
     return reply('sapaan', 'ans_halo_1');
   if (/apa kabar|gimana kabar|sehat/.test(lower)) return reply('kabar', 'ans_kabar');
-  if (/siapa (kamu|mas dodo|dodo|host)|nama kamu|namamu/.test(lower)) return reply('siapa', 'ans_siapa');
+  if (/siapa (kamu|amel|host)|nama kamu|namamu/.test(lower)) return reply('siapa', 'ans_siapa');
   if (/harga|berapa.*(tiket|ongkos|bayar)|tiket.*berapa|spill harga/.test(lower)) {
     if (dest) return reply('harga', `price_${dest.id}`);
     return reply('harga', 'ans_harga_umum');

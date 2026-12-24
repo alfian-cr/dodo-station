@@ -257,6 +257,7 @@ function buildBaseCharacter({
     rightArmPivot,
     leftLegPivot,
     rightLegPivot,
+    shirtMat,
     state: 'idle',
     animTimer: 0,
     seed: Math.random() * 10

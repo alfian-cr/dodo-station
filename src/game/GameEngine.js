@@ -18,6 +18,17 @@ import {
   buildStationForLevel
 } from '../scene/stationBuilder.js';
 
+// v1.4 Warga Sobuljou: penumpang live yang sudah dilayani menetap di desa.
+// Maks 12 tampil (ringan HP kentang), sisanya tersimpan di daftar warga.
+const RESIDENT_SPOTS = [
+  { x: -2.6, z: -1.8, label: 'bangku taman', slotId: 'bench-01' }, { x: 2.6, z: -1.8, label: 'bangku taman', slotId: 'bench-02' },
+  { x: -3.6, z: -3.4, label: 'taman bunga', slotId: 'garden-01' }, { x: 3.6, z: -3.4, label: 'taman bunga', slotId: 'garden-02' },
+  { x: -1.8, z: -4.6, label: 'jalan setapak', slotId: 'path-01' }, { x: 1.8, z: -4.6, label: 'jalan setapak', slotId: 'path-02' },
+  { x: -5.2, z: -2.0, label: 'tepi sungai', slotId: 'river-01' }, { x: 5.2, z: -2.6, label: 'pagar kayu', slotId: 'fence-01' },
+  { x: -7.5, z: -6.5, label: 'depan rumah desa', slotId: 'house-01' }, { x: 8.0, z: -7.0, label: 'depan rumah desa', slotId: 'house-02' },
+  { x: -2.8, z: -2.8, label: 'plaza stasiun', slotId: 'plaza-01' }, { x: 2.8, z: -2.8, label: 'plaza stasiun', slotId: 'plaza-02' }
+];
+
 const QUEUE_SPOTS = [
   new THREE.Vector3(0, 0, 1.8), // Posisi depan loket
   new THREE.Vector3(0, 0, 3.6), // Antre 1
@@ -39,6 +50,7 @@ export class GameEngine {
     this.elapsed = 0;
 
     this.passengers = []; // { char, req, phase, targetPos, reactTimer, accepted }
+    this.residents = []; // v1.4 { char, record, waveTimer } warga menetap tampil (maks 12)
     this.pendingRequests = []; // Antrean komentar tambahan agar komentar LIVE diproses satu per satu
     this.bonusDrops = []; // { mesh, reward, life }
     this.dropSpawnTimer = 11;
@@ -57,6 +69,7 @@ export class GameEngine {
     this._initRaycaster();
     this.applyQuality(this.state.settings.quality || 'medium');
     this.rebuildStation(false);
+    this._spawnSavedResidents();
 
     window.addEventListener('resize', this._handleResize);
     document.addEventListener('visibilitychange', this._handleVisibility);
@@ -219,8 +232,8 @@ export class GameEngine {
       this.sound.playChatter(380);
       const jokes = [
         'Halo penonton! Jangan lupa tap-tap layar biar stasiun makin rame!',
-        'Amel siap jaga loket Sobuljou, dari tanah kosong sampai luar angkasa!',
-        'Ada yang mau ke Turki? Tunggu stasiun naik level ya, ges ya!'
+        'Amel siap melayani dari tanah kosong sampai Pelabuhan Langit!',
+        'Ada yang mau ke Lembah Awan? Tunggu stasiun naik level ya, ges ya!'
       ];
       const ji = Math.floor(Math.random() * jokes.length);
       const msg = jokes[ji];
@@ -339,8 +352,17 @@ export class GameEngine {
     requestAnimationFrame(this._loop);
     if (this.pausedByVisibility) return;
 
-    const dt = Math.min(0.05, this.clock.getDelta());
+    const rawDt = this.clock.getDelta();
+    const dt = Math.min(0.05, rawDt);
     this.elapsed += dt;
+    // Kualitas adaptif: FPS rendah berkelanjutan -> turunkan pixelRatio bertahap
+    this._fpsAcc = (this._fpsAcc || 0) + rawDt; this._fpsN = (this._fpsN || 0) + 1;
+    if (this._fpsAcc >= 3) {
+      const fps = this._fpsN / this._fpsAcc;
+      const pr = this.renderer.getPixelRatio();
+      if (fps < 24 && pr > 0.75) this.renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
+      this._fpsAcc = 0; this._fpsN = 0;
+    }
 
     this._update(dt);
     this.controls.update();
@@ -363,7 +385,7 @@ export class GameEngine {
       }
     }
 
-    // Animasi Mas Dodo
+    // Animasi Amel
     if (this.isKeeperSpeaking) {
       this.keeper.state = 'talk';
     } else if (this.keeperActionTimer > 0) {
@@ -381,6 +403,7 @@ export class GameEngine {
 
     // Update penumpang dalam antrean
     this._updatePassengers(dt);
+    this._updateResidents(dt);
 
     // Spawn bonus 3D drop (koin / kotak hadiah di plaza)
     this._updateBonusDrops(dt);
@@ -543,7 +566,7 @@ export class GameEngine {
           p.char.state = 'walk';
         } else {
           pos.copy(p.targetPos);
-          // Menghadap Mas Dodo (-Z)
+          // Menghadap Amel (-Z)
           p.char.root.rotation.y = Math.PI;
           if (p.slotIdx === 0) {
             if (p.phase !== 'AT_COUNTER') {
@@ -563,7 +586,10 @@ export class GameEngine {
         p.reactTimer -= dt;
         if (p.reactTimer <= 0) {
           p.phase = 'LEAVING';
-          if (p.accepted && this.state.stationLevel >= 2) {
+          if (p.settleSpot) {
+            // v1.4: jalan menetap jadi warga Sobuljou
+            p.targetPos.set(p.settleSpot.x, 0, p.settleSpot.z);
+          } else if (p.accepted && this.state.stationLevel >= 2) {
             // Jalan memutari loket menuju peron / kereta
             p.targetPos.set(Math.random() < 0.5 ? -3.4 : 3.4, 0, -3.4);
           } else {
@@ -581,6 +607,17 @@ export class GameEngine {
           pos.z += (dz / dist) * speed * dt;
           p.char.root.rotation.y = Math.atan2(dx, dz);
           p.char.state = 'walk';
+        } else if (p.settleSpot) {
+          // Sampai di tempat menetap: jadi warga, model dipakai ulang (pooling)
+          p.char.state = 'idle';
+          p.char.root.rotation.y = Math.PI * 0.85;
+          this._tintResident(p.char, p.settleRecord.handle);
+          p.char.root.traverse((o) => { o.castShadow = false; });
+          this._attachNameplate(p.char, p.settleRecord.handle);
+          this.audioQueue?.enqueue({ voiceId: 'resident_settle', text: 'Selamat menetap jadi warga Sobuljou! Rumah barumu di desa ini ya!', priority: 4 });
+          this.residents.push({ char: p.char, record: p.settleRecord, waveTimer: 4 + Math.random() * 8 });
+          this.passengers.splice(i, 1);
+          continue;
         } else {
           this.scene.remove(p.char.root);
           this.passengers.splice(i, 1);
@@ -847,6 +884,7 @@ export class GameEngine {
 
     front.phase = 'REACTING';
     front.reactTimer = 0.65;
+    this._settlePassenger(front);
     this.onUIEvent('frontPassenger', null);
 
     setTimeout(() => {
@@ -860,6 +898,135 @@ export class GameEngine {
     }, 720);
 
     this.onStateChanged();
+  }
+
+
+  // --- v1.4 Warga Sobuljou ---
+  _tintResident(char, handle) {
+    // Variasi warna baju deterministik dari hash username (tanpa material baru per warga)
+    let h = 0; const s = String(handle || '');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    const palette = [0x38bdf8,0xf472b6,0xfbbf24,0xa78bfa,0x34d399,0xfb7185,0x60a5fa,0x2dd4bf,0xfb923c,0xe879f9,0x4ade80,0xfacc15];
+    if (char.shirtMat) char.shirtMat.color.setHex(palette[h % palette.length]);
+  }
+
+  _attachNameplate(char, handle) {
+    const label = String(handle || '@warga').slice(0, 22);
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 56;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(15,23,42,0.72)';
+    ctx.beginPath(); ctx.roundRect(6, 8, 244, 40, 18); ctx.fill();
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillText(label, 128, 29);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sprite.scale.set(1.7, 0.37, 1);
+    sprite.position.y = 2.12;
+    char.root.add(sprite);
+  }
+
+  _freeResidentSlot() {
+    const used = new Set([
+      ...this.residents.map((r) => r.record.slot),
+      ...this.passengers.filter((p) => p.settleRecord).map((p) => p.settleRecord.slot)
+    ]);
+    for (let i = 0; i < RESIDENT_SPOTS.length; i++) if (!used.has(i)) return i;
+    // Penuh: warga tampil terlama kembali ke daftar saja, slotnya dipakai ulang
+    const oldest = this.residents.shift();
+    if (oldest) {
+      this.scene.remove(oldest.char.root);
+      return oldest.record.slot;
+    }
+    return 0;
+  }
+
+  _settlePassenger(front) {
+    if (!Array.isArray(this.state.residents)) this.state.residents = [];
+    const handle = front.req.handle || '@penonton';
+    const existing = this.state.residents.find((r) => r.handle === handle);
+    const slot = existing && this.residents.some((r) => r.record.handle === handle)
+      ? existing.slot : this._freeResidentSlot();
+    const record = {
+      handle,
+      destId: front.req.destination?.id || '',
+      destName: front.req.destination?.name || '',
+      slot,
+      spotLabel: RESIDENT_SPOTS[slot].label,
+      at: Date.now(),
+      pinned: !!(existing && existing.pinned)
+    };
+    if (existing) Object.assign(existing, record);
+    else this.state.residents.push(record);
+    // Maks 100 tersimpan; yang dibuang terlama yang tidak di-pin
+    while (this.state.residents.length > 100) {
+      const i = this.state.residents.findIndex((r) => !r.pinned);
+      if (i < 0) break;
+      this.state.residents.splice(i, 1);
+    }
+    front.settleSpot = RESIDENT_SPOTS[slot];
+    front.settleRecord = record;
+    this.onUIEvent('toast', {
+      text: `🏡 ${handle} menetap jadi warga Sobuljou di ${record.spotLabel}!`,
+      kind: 'info'
+    });
+  }
+
+  _spawnSavedResidents() {
+    const all = Array.isArray(this.state.residents) ? this.state.residents : [];
+    const saved = [...all.filter((r) => r.pinned), ...all.filter((r) => !r.pinned).slice(-12)].slice(0, 12);
+    for (const record of saved) {
+      const spot = RESIDENT_SPOTS[record.slot % RESIDENT_SPOTS.length];
+      if (this.residents.some((r) => r.record.slot === record.slot)) continue;
+      const char = createPassengerCharacter();
+      char.root.position.set(spot.x, 0, spot.z);
+      char.root.rotation.y = Math.PI * 0.85;
+      char.state = 'idle';
+      char.root.traverse((o) => { o.castShadow = false; });
+      this.scene.add(char.root);
+      this._tintResident(char, record.handle);
+      this._attachNameplate(char, record.handle);
+      this.residents.push({ char, record, waveTimer: 3 + Math.random() * 9 });
+    }
+  }
+
+  _updateResidents(dt) {
+    for (const r of this.residents) {
+      r.waveTimer -= dt;
+      if (r.waveTimer <= 0) {
+        r.char.state = r.char.state === 'wave' ? 'idle' : 'wave';
+        r.waveTimer = r.char.state === 'wave' ? 1.6 : 5 + Math.random() * 9;
+      }
+      updateCharacterAnimation(r.char, dt, this.elapsed);
+    }
+  }
+
+  clearResidents() {
+    for (const r of this.residents) this.scene.remove(r.char.root);
+    this.residents = [];
+    this.state.residents = [];
+    for (const p of this.passengers) { p.settleSpot = null; p.settleRecord = null; }
+    this.onStateChanged?.();
+  }
+
+  togglePinResident(handle) {
+    const r = (this.state.residents || []).find((x) => x.handle === handle);
+    if (!r) return false;
+    r.pinned = !r.pinned;
+    this.onStateChanged?.();
+    return r.pinned;
+  }
+
+  deleteResident(handle) {
+    const before = (this.state.residents || []).length;
+    this.state.residents = (this.state.residents || []).filter((x) => x.handle !== handle);
+    const i = this.residents.findIndex((x) => x.record.handle === handle);
+    if (i >= 0) { this.scene.remove(this.residents[i].char.root); this.residents.splice(i, 1); }
+    this.onStateChanged?.();
+    return this.state.residents.length < before;
   }
 
   _grantNewMission() {
@@ -921,7 +1088,7 @@ export class GameEngine {
     this.sound.playUpgradeFanfare();
     this.audioQueue?.enqueue({
       kind: 'mission_claim', profile: 'dodo', priority: 78,
-      text: 'Misi selesai! Hadiahnya sudah masuk, terima kasih sudah membantu Mas Dodo!',
+      text: 'Misi selesai! Hadiahnya sudah masuk, terima kasih sudah membantu Amel!',
       voiceId: 'mission_claim',
       onStart: () => this.startKeeperSpeaking(),
       onEnd: () => this.stopKeeperSpeaking()

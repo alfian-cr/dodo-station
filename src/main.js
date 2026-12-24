@@ -171,6 +171,9 @@ const els = {
   toggleAutoChat: document.getElementById('toggle-autochat'),
   btnSaveNow: document.getElementById('btn-save-now'),
   btnResetSave: document.getElementById('btn-reset-save'),
+  btnResetResidents: document.getElementById('btn-reset-residents'),
+  residentsList: document.getElementById('residents-list'),
+  residentsCount: document.getElementById('residents-count'),
 
   heartsLayer: document.getElementById('hearts-layer'),
   toastContainer: document.getElementById('toast-container'),
@@ -209,7 +212,7 @@ function hostAnswerComment(user, text, kind) {
   lastHostAnswerAt = now;
   // Tampilkan jawaban host di chat (kind dodo agar tidak memicu jawaban lagi)
   setTimeout(() => {
-    addChatMessage({ user: 'Mas Dodo', text: ans.text, kind: 'dodo' });
+    addChatMessage({ user: 'Amel', text: ans.text, kind: 'dodo' });
     audioQueue.enqueue({
       kind: 'host_answer', profile: 'dodo', priority: 65,
       text: ans.text, segments: ans.segments,
@@ -395,7 +398,7 @@ function showKeeperBubble({ text, tag, tagClass, chatLine }) {
   els.decisionBadge.className = `decision-tag ${tagClass || ''}`;
 
   if (chatLine) {
-    addChatMessage({ user: 'Mas Dodo', text: chatLine, kind: 'dodo' });
+    addChatMessage({ user: 'Amel', text: chatLine, kind: 'dodo' });
   }
 
   clearTimeout(keeperBubbleTimer);
@@ -769,7 +772,7 @@ els.btnStartGame.addEventListener('click', () => {
     text: 'Siaran dimulai! Hubungkan username TikTok di menu LIVE atau mainkan mode simulasi!',
     kind: 'dodo'
   });
-  addChatMessage({ user: 'Mas Dodo', text: HOST_PHRASES.greeting_start, kind: 'dodo' });
+  addChatMessage({ user: 'Amel', text: HOST_PHRASES.greeting_start, kind: 'dodo' });
   audioQueue.enqueue({
     kind: 'greeting', profile: 'dodo', priority: 90,
     text: HOST_PHRASES.greeting_start, voiceId: 'greeting_start',
@@ -1002,7 +1005,7 @@ els.toggleTts.addEventListener('change', (e) => {
   sound.setTtsEnabled(e.target.checked);
   saveGameState(gameState);
   if (e.target.checked) {
-    sound.speakIndonesian('Suara Mas Dodo aktif!', 1.05);
+    sound.speakIndonesian('Suara Amel aktif!', 1.05);
   }
 });
 
@@ -1018,12 +1021,42 @@ els.btnSaveNow.addEventListener('click', () => {
   showToast('💾 Progres berhasil disimpan!', 'money');
 });
 
+function renderResidentsList() {
+  const list = gameState.residents || [];
+  if (els.residentsCount) els.residentsCount.textContent = String(list.length);
+  if (!els.residentsList) return;
+  els.residentsList.innerHTML = list.length ? '' : '<div class="setting-desc">Belum ada warga. Layani penumpang live agar menetap di desa.</div>';
+  for (const r of [...list].reverse()) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:6px;align-items:center;justify-content:space-between;padding:4px 0';
+    const label = document.createElement('span');
+    label.textContent = `${r.pinned ? '📌 ' : ''}${r.handle} · ${r.spotLabel || 'desa'}`;
+    const pin = document.createElement('button'); pin.className = 'btn-secondary'; pin.textContent = r.pinned ? 'Lepas Pin' : 'Pin';
+    pin.onclick = () => { engine.togglePinResident(r.handle); saveGameState(gameState); renderResidentsList(); };
+    const del = document.createElement('button'); del.className = 'btn-danger'; del.textContent = 'Hapus';
+    del.onclick = () => { engine.deleteResident(r.handle); saveGameState(gameState); renderResidentsList(); };
+    const btns = document.createElement('span'); btns.append(pin, del);
+    row.append(label, btns); els.residentsList.append(row);
+  }
+}
+renderResidentsList();
+setInterval(renderResidentsList, 5000);
+
+els.btnResetResidents?.addEventListener('click', () => {
+  if (!confirm('Hapus semua warga Sobuljou yang menetap? Progres stasiun tetap aman.')) return;
+  engine.clearResidents();
+  saveGameState(gameState);
+  renderResidentsList();
+  showToast('🏡 Warga Sobuljou dihapus, desa kembali sepi', 'info');
+});
+
 els.btnResetSave.addEventListener('click', () => {
   if (!confirm('Yakin reset progres kembali ke Tanah Kosong (Lv.0) dan Rp 0?')) return;
   clearGameState();
   const fresh = getDefaultState();
   Object.keys(gameState).forEach((k) => delete gameState[k]);
   Object.assign(gameState, fresh);
+  engine.clearResidents();
   engine.rebuildStation(false);
   engine.applyQuality(gameState.settings.quality);
   sound.setSfxEnabled(gameState.settings.sfx);

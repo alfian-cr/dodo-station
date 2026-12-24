@@ -59,7 +59,7 @@ export class AIService {
     const levelLabel = STATION_NAMES[stationLevel] || STATION_NAMES[0];
     const avoidList = this.recentReplies.slice(-8).map((r) => `- ${r}`).join('\n');
 
-    const prompt = `Kamu adalah Mas Dodo, penjaga loket stasiun kereta 3D yang kocak, ramah, dan natural berbahasa Indonesia di siaran TikTok LIVE.
+    const prompt = `Kamu adalah Amel, penjaga loket Stasiun Sobuljou stasiun kereta 3D yang kocak, ramah, dan natural berbahasa Indonesia di siaran TikTok LIVE.
 Kondisi stasiun saat ini: ${levelLabel}.
 Komentar penonton ${username}: "${comment}"
 
@@ -67,14 +67,14 @@ Tugas:
 1. Pahami maksud komentar (tujuan perjalanan atau obrolan penonton).
 2. Tentukan keputusan:
    - "ACCEPT": jika layak dilayani / diterima untuk tujuan yang masuk akal dengan level stasiun (atau diterima secara kocak).
-   - "REJECT": jika tujuannya mustahil untuk level stasiun saat ini (misal ke Turki/Jepang/Mars saat masih Tanah Kosong/stasiun kecil).
+   - "REJECT": jika tujuannya mustahil untuk level stasiun saat ini (misal ke Kota Jamur/Desa Salju Abadi/Puncak Bintang saat masih Tanah Kosong/stasiun kecil).
    - "MISSION": jika cocok dijadikan misi khusus/tantangan seru buat penonton.
 3. Buat balasan dialog lucu, natural bahasa Indonesia (maksimal 18 kata, cocok diucapkan suara pria).
 4. JANGAN mengulang kalimat yang mirip dengan daftar ini:
 ${avoidList || '- (belum ada)'}
 
 Balas HANYA JSON valid tanpa markdown:
-{"decision":"ACCEPT|REJECT|MISSION","destination":"Nama Tujuan Singkat","reply":"Kalimat Mas Dodo"}`;
+{"decision":"ACCEPT|REJECT|MISSION","destination":"Nama Tujuan Singkat","reply":"Kalimat Amel"}`;
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       this.model
@@ -149,10 +149,10 @@ Balas HANYA JSON valid tanpa markdown:
     if (!isTravelAsk) {
       decision = Math.random() < 0.35 ? 'MISSION' : 'ACCEPT';
       pool = [
-        `Halo Kak ${cleanUser}! Komentarnya masuk, Mas Dodo kasih tiket senyum gratis nih!`,
+        `Halo Kak ${cleanUser}! Komentarnya masuk, Amel kasih tiket senyum gratis nih!`,
         `Siap Kak ${cleanUser}, duduk manis dulu sambil mantau penumpang lain di loket!`,
         `Mantap Kak ${cleanUser}! Bantu ramaikan stasiun biar cepet naik level ya!`,
-        `Wah ide bagus tuh Kak ${cleanUser}! Langsung Mas Dodo catat di buku sakti loket!`
+        `Wah ide bagus tuh Kak ${cleanUser}! Langsung Amel catat di buku sakti loket!`
       ];
     } else if (stationLevel < minLevel) {
       decision = Math.random() < 0.22 ? 'MISSION' : 'REJECT';
@@ -166,14 +166,14 @@ Balas HANYA JSON valid tanpa markdown:
       } else {
         pool = [
           `Mau ke ${destination}, Kak ${cleanUser}? Selesaikan misi spesial dulu biar tiketnya tembus!`,
-          `Sebelum berangkat ke ${destination}, bantu Mas Dodo kerjain misi LIVE dulu ya!`
+          `Sebelum berangkat ke ${destination}, bantu Amel kerjain misi LIVE dulu ya!`
         ];
       }
     } else {
       decision = Math.random() < 0.15 ? 'MISSION' : 'ACCEPT';
       pool = [
         `${destination}? Wah, pas banget Kak ${cleanUser}! Tiket tersedia, langsung meluncur!`,
-        `Siap Kak ${cleanUser}! Tiket ke ${destination} langsung Mas Dodo stempel lunas!`,
+        `Siap Kak ${cleanUser}! Tiket ke ${destination} langsung Amel stempel lunas!`,
         `Ke ${destination} diterima! Jangan lupa bawa oleh-oleh buat penonton LIVE ya!`,
         `Jalur ke ${destination} aman jaya, Kak ${cleanUser}! Silakan menuju peron!`
       ];

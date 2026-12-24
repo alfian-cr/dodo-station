@@ -8,6 +8,35 @@ keputusan lucu, dan bangun stasiun impian sampai era futuristik.
 ![Screenshot landscape](screenshots/landscape.png)
 
 
+## Perubahan v1.4.0 — Nama Fantasi, Warga Sobuljou, Suara Amel
+
+- **Nama tempat fantasi** sesuai desain final Shin, nyambung desa lembah
+  Sobuljou: Bandung→Lembah Awan, Yogyakarta→Bukit Lonceng,
+  Surabaya→Pelabuhan Langit, Bali→Danau Cermin, Turki→Kota Jamur,
+  Jepang→Desa Salju Abadi, plus Hutan Pinus Biru, Air Terjun Pelangi,
+  Sungai Bintang, Taman Kunang-Kunang, Kampung Pelangi, dan Puncak
+  Bintang. `destinationId` stabil (mis. `lembah-awan`), id lama, level,
+  dan harga tetap sama (save aman); komentar penonton yang menyebut nama
+  kota lama tetap dikenali dan diarahkan ke padanan fantasinya.
+- **Semua jawaban menyesuaikan**: permintaan penumpang, balasan terima/
+  tolak, penjawab host, pengumuman, dan teks level kini menyebut Sobuljou
+  dan penjaga loket Amel, bukan Stasiun Dodo/Mas Dodo.
+- **Warga Sobuljou**: penumpang live yang sudah dilayani menetap di desa
+  (bangku taman, taman bunga, jalan setapak, tepi sungai, pagar kayu,
+  depan rumah desa, plaza) lengkap nameplate nama penonton dan sesekali
+  melambai. Maksimal 12 tampil agar ringan (model penumpang dipakai ulang/
+  pooling, tanpa bayangan tambahan); daftar warga tersimpan offline maks
+  100 nama (username sama tidak dobel). Di pengaturan ada daftar warga
+  dengan **Pin** (selalu tampil), hapus per warga, dan tombol
+  **Hapus Warga Sobuljou** untuk reset; progres
+  stasiun tidak ikut terhapus.
+- **Suara Amel baru**: 101 frasa host diregenerasi lokal dengan
+  ZONOS3-Mini memakai embedding suara perempuan bawaan repo (bukan clone
+  suara Mas lagi, bukan ElevenLabs berbayar), EQ jernih + loudnorm -16
+  LUFS. Nama penonton dinamis tetap fallback TTS id-ID perangkat.
+- APK versionCode 5 / versionName 1.4, package dan keystore sama,
+  menimpa v1.3.1/v1.2 tanpa uninstall, save lama aman.
+
 ## Perubahan v1.3.1 — Badge LIVE + Desa Lembah Sobuljou
 
 - **Badge HUD menjadi "LIVE" saja** dengan titik merah berdenyut (sebelumnya
@@ -68,7 +97,7 @@ uang, lalu naikkan level stasiunmu.
 Suara host sebelumnya hilang karena setting TTS bawaan mati (`tts: false`)
 dan jalur ElevenLabs/Gemini butuh backend + API key yang tidak ada di APK.
 
-- **100 frasa host direkam clone suara Mas sendiri** (ZONOS3-Mini lokal,
+- **101 frasa host direkam clone suara Mas sendiri** (ZONOS3-Mini lokal,
   EQ jernih + loudnorm -16 LUFS) sebagai file `assets/voice/*.mp3` tertanam
   di aplikasi — jalan offline: sapaan, balasan terima/tolak tiket semua
   destinasi, naik level, terima kasih gift, pengumuman, misi, dan jawaban
