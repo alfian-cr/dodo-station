@@ -1,11 +1,35 @@
-# DODO STATION: THE LIVE SIMULATOR
+# SOBULJOU STATION: THE LIVE SIMULATOR
 
-Game simulasi stasiun 3D (Three.js) gaya TikTok LIVE. Mulai dari tanah
+Game simulasi stasiun kereta 3D (Three.js) gaya TikTok LIVE. Penjaga loketnya Amel, stasiunnya bernama Sobuljou. Mulai dari tanah
 kosong level 0 dengan modal Rp 0, layani komentar penumpang unik, ambil
 keputusan lucu, dan bangun stasiun impian sampai era futuristik.
 
 ![Screenshot portrait](screenshots/portrait.png)
 ![Screenshot landscape](screenshots/landscape.png)
+
+
+## Perubahan v1.3.0 — Amel Jaga Loket Sobuljou
+
+- **Karakter utama memakai avatar Amel**: model 3D low-poly dari primitif
+  Three.js — rambut hitam diikat ke belakang (cepol + helai samping),
+  gaun hijau zaitun motif daun hitam-putih (tekstur prosedural canvas),
+  ekspresi serius/fokus (alis berkerut), badge nama, stempel tiket tetap
+  di tangan. Animasi idle, jalan (rok bergoyang), bicara, stempel, dan
+  melambai (ketuk Amel di layar).
+- **Nama stasiun SOBULJOU**: papan nama semua level (tanah kosong sampai
+  galaksi), judul layar awal, dan label penjaga loket. Nama aplikasi di
+  launcher Android menjadi **SOBULJOU**; package name tetap
+  `com.example.mygame` dan keystore sama, jadi APK menimpa v1.2 tanpa
+  uninstall dan save aman. Suara host clone Mas Dodo tidak berubah.
+- **Tampilan APK sesuai genre**: ikon launcher (semua densitas + adaptif)
+  menampilkan Amel gaun daun di depan papan SOBULJOU dan kereta merah di
+  atas rel; splash portrait/landscape dengan komposisi yang sama.
+  Aset di `assets/branding/`, dibuat `tools/make_branding.py`.
+- **Combo Sobuljou**: melayani penumpang beruntun dalam 12 detik memberi
+  bonus uang bertingkat mulai combo x3 (+10%, maks +50%) dengan toast
+  🔥 Combo dan Amel melambai di combo x5. Combo tidak disimpan, format
+  save lama tidak berubah.
+- **Polish HDR**: exposure 1,22 dan bayangan 2048px di kualitas tinggi.
 
 ## Cara main
 

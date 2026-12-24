@@ -44,6 +44,8 @@ export class GameEngine {
     this.dropSpawnTimer = 11;
 
     this.keeperActionTimer = 0;
+    this.serveCombo = 0; // v1.3: combo melayani cepat (tidak disimpan, save lama aman)
+    this.lastServeAt = -99;
     this.isKeeperSpeaking = false;
     this.bellBounceTimer = 0;
     this.isResolvingDecision = false;
@@ -81,7 +83,7 @@ export class GameEngine {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // HDR look: tone mapping filmik + ruang warna sRGB + exposure seimbang
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.22; // v1.3 polish HDR
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.useLegacyLights = false;
 
@@ -138,7 +140,7 @@ export class GameEngine {
 
     this.env = buildLivingEnvironment(this.scene);
 
-    // Karakter Mas Dodo
+    // Karakter utama Amel, penjaga loket Sobuljou
     this.keeper = createKeeperCharacter();
     this.keeper.root.position.set(0, 0, -0.9);
     this.scene.add(this.keeper.root);
@@ -217,7 +219,7 @@ export class GameEngine {
       this.sound.playChatter(380);
       const jokes = [
         'Halo penonton! Jangan lupa tap-tap layar biar stasiun makin rame!',
-        'Mas Dodo siap melayani dari tanah kosong sampai luar angkasa!',
+        'Amel siap jaga loket Sobuljou, dari tanah kosong sampai luar angkasa!',
         'Ada yang mau ke Turki? Tunggu stasiun naik level ya, ges ya!'
       ];
       const ji = Math.floor(Math.random() * jokes.length);
@@ -253,7 +255,7 @@ export class GameEngine {
       this.renderer.setPixelRatio(Math.min(dpr, 2.0));
       this.renderer.shadowMap.enabled = true;
       if (this.sunLight) {
-        this.sunLight.shadow.mapSize.set(1024, 1024);
+        this.sunLight.shadow.mapSize.set(2048, 2048); // v1.3 bayangan lebih halus di kualitas tinggi
         this.sunLight.shadow.map?.dispose();
         this.sunLight.shadow.map = null;
       }
@@ -370,6 +372,7 @@ export class GameEngine {
         this.keeper.state = 'idle';
       }
     }
+    if (this.serveCombo > 0 && this.elapsed - this.lastServeAt > 12) this.serveCombo = 0;
     updateCharacterAnimation(this.keeper, dt, this.elapsed);
 
     // Update kereta
@@ -765,6 +768,18 @@ export class GameEngine {
       this._grantNewMission();
     }
 
+    // v1.3 Combo Sobuljou: layani penumpang beruntun dalam 12 detik
+    // untuk bonus uang bertingkat (combo x3 = +10%, x4 = +20%, maks +50%).
+    this.serveCombo = (this.elapsed - this.lastServeAt <= 12) ? this.serveCombo + 1 : 1;
+    this.lastServeAt = this.elapsed;
+    let comboBonus = 0;
+    if (this.serveCombo >= 3 && earned > 0) {
+      comboBonus = Math.round(earned * Math.min(0.5, 0.1 * (this.serveCombo - 2)));
+      earned += comboBonus;
+      this.particles.burst(0, 1.9, 0.4, 0xf59e0b, 16, 5);
+      if (this.serveCombo >= 5) { this.keeper.state = 'wave'; this.keeperActionTimer = 1.4; }
+    }
+
     this.state.money += earned;
     this.state.likes += hypeLikes;
     this.state.viewers += Math.floor(Math.random() * 8) + 2;
@@ -824,7 +839,9 @@ export class GameEngine {
       chatLine: replyText
     });
     this.onUIEvent('toast', {
-      text: `${tagLabel}! +${formatRupiah(earned)}`,
+      text: comboBonus > 0
+        ? `🔥 Combo x${this.serveCombo}! ${tagLabel} +${formatRupiah(earned)} (bonus ${formatRupiah(comboBonus)})`
+        : `${tagLabel}! +${formatRupiah(earned)}`,
       kind: 'money'
     });
 

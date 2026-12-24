@@ -263,14 +263,200 @@ function buildBaseCharacter({
   };
 }
 
-export function createKeeperCharacter() {
-  const keeper = buildBaseCharacter({
-    skinColor: 0xf1c290,
-    shirtColor: 0x0f766e,
-    pantsColor: 0x1e293b,
-    hairColor: 0x18181b,
-    isKeeper: true
+
+// ===== v1.3: Karakter utama Amel (avatar pemilik) =====
+// Rambut hitam diikat ke belakang, gaun hijau zaitun motif daun hitam-putih,
+// ekspresi serius/fokus. Dibangun dari primitif Three.js, tekstur daun
+// prosedural via canvas (offline, tanpa aset eksternal).
+let _leafTexture = null;
+function makeLeafDressTexture() {
+  if (_leafTexture) return _leafTexture;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#77813a'; // hijau zaitun gaun avatar
+  g.fillRect(0, 0, 256, 256);
+  const leaf = (x, y, len, ang, color) => {
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(0, -len / 2);
+    g.quadraticCurveTo(len * 0.32, 0, 0, len / 2);
+    g.quadraticCurveTo(-len * 0.32, 0, 0, -len / 2);
+    g.fill();
+    g.strokeStyle = 'rgba(60,64,32,0.55)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, -len / 2); g.lineTo(0, len / 2); g.stroke();
+    g.restore();
+  };
+  // Motif daun hitam & krem berselang seperti gaun avatar
+  const spots = [
+    [30,40,64,-0.6,'#1c1f16'],[95,25,52,0.5,'#f3ecd8'],[165,45,70,-0.4,'#f3ecd8'],
+    [228,30,54,0.7,'#1c1f16'],[55,115,72,0.4,'#f3ecd8'],[130,105,58,-0.7,'#1c1f16'],
+    [205,120,66,0.3,'#f3ecd8'],[25,195,56,0.6,'#1c1f16'],[100,185,74,-0.5,'#f3ecd8'],
+    [175,200,60,0.65,'#1c1f16'],[238,190,64,-0.35,'#f3ecd8'],[65,248,50,-0.6,'#1c1f16'],
+    [150,252,56,0.45,'#1c1f16'],[222,250,48,-0.55,'#f3ecd8']
+  ];
+  spots.forEach(([x,y,l,a,col]) => leaf(x,y,l,a,col));
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  _leafTexture = tex;
+  return tex;
+}
+
+function buildAmelCharacter() {
+  const root = new THREE.Group();
+  const bodyPivot = new THREE.Group();
+  root.add(bodyPivot);
+
+  const blobShadow = new THREE.Mesh(SHARED.shadowGeo, new THREE.MeshBasicMaterial({
+    color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false
+  }));
+  blobShadow.rotation.x = -Math.PI / 2;
+  blobShadow.position.y = 0.02;
+  root.add(blobShadow);
+
+  const skinMat = makeMat(0xf6d7bd, 0.75);
+  const hairMat = makeMat(0x14151a, 0.82);
+  const oliveMat = makeMat(0x77813a, 0.68);
+  const darkMat = makeMat(0x111827, 0.6);
+  const whiteMat = makeMat(0xffffff, 0.5);
+  const dressMat = new THREE.MeshStandardMaterial({
+    map: makeLeafDressTexture(), roughness: 0.72, metalness: 0.04, envMapIntensity: 0.65
   });
+
+  // Kaki (kulit, di bawah rok gaun midi) + kaki telanjang seperti avatar
+  const mkLeg = (side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(0.13 * side, 0.64, 0);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.56, 0.16), skinMat);
+    leg.position.y = -0.28; leg.castShadow = true;
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.27), skinMat);
+    foot.position.set(0, -0.605, 0.05);
+    pivot.add(leg, foot);
+    bodyPivot.add(pivot);
+    return pivot;
+  };
+  const leftLegPivot = mkLeg(-1);
+  const rightLegPivot = mkLeg(1);
+
+  // Rok gaun midi motif daun (kerucut terbuka, bergoyang saat jalan/idle)
+  const skirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.27, 0.47, 0.58, 18, 1, true), dressMat
+  );
+  skirt.position.y = 0.74;
+  skirt.castShadow = true;
+  bodyPivot.add(skirt);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.465, 0.022, 8, 24), oliveMat);
+  hem.rotation.x = Math.PI / 2;
+  hem.position.y = 0.455;
+  bodyPivot.add(hem);
+
+  // Pinggang smocked + bodice gaun
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.28, 0.13, 16), oliveMat);
+  waist.position.y = 1.06; waist.scale.z = 0.78;
+  const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.27, 0.34, 16), oliveMat);
+  bodice.position.y = 1.26; bodice.scale.z = 0.74; bodice.castShadow = true;
+  bodyPivot.add(waist, bodice);
+  // Leher V: panel kulit segitiga sederhana + tali spaghetti
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), skinMat);
+  chest.position.set(0, 1.38, 0.145); chest.rotation.x = 0.18;
+  bodyPivot.add(chest);
+  [-1, 1].forEach((side) => {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.035), oliveMat);
+    strap.position.set(0.17 * side, 1.47, 0.02);
+    bodyPivot.add(strap);
+  });
+  // Badge nama AMEL
+  const badge = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.09, 0.03), makeMat(0xfef08a, 0.4, 0.3));
+  badge.position.set(0.15, 1.3, 0.185);
+  bodyPivot.add(badge);
+
+  // Lengan kulit ramping
+  const mkArm = (side) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(0.3 * side, 1.4, 0);
+    pivot.rotation.z = 0.1 * side;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.52, 0.12), skinMat);
+    arm.position.y = -0.24; arm.castShadow = true;
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.12), skinMat);
+    hand.position.y = -0.55;
+    pivot.add(arm, hand);
+    bodyPivot.add(pivot);
+    return pivot;
+  };
+  const leftArmPivot = mkArm(-1);
+  const rightArmPivot = mkArm(1);
+  // Stempel tiket tetap di tangan kanan (gameplay loket)
+  const stampHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 8), makeMat(0xd97706, 0.5));
+  stampHandle.position.set(0, -0.53, 0.08);
+  stampHandle.rotation.x = Math.PI / 2;
+  const stampBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.06), makeMat(0xef4444, 0.5));
+  stampBase.position.set(0, -0.53, 0.16);
+  rightArmPivot.add(stampHandle, stampBase);
+
+  // Kepala + wajah serius/fokus
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 1.48, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), skinMat);
+  head.scale.set(0.92, 1.06, 0.96);
+  head.position.y = 0.2; head.castShadow = true;
+  headPivot.add(head);
+
+  const eyeGeo = new THREE.SphereGeometry(0.042, 10, 10);
+  [-1, 1].forEach((side) => {
+    const eyeBg = new THREE.Mesh(eyeGeo, whiteMat);
+    eyeBg.position.set(0.09 * side, 0.24, 0.2);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), darkMat);
+    pupil.position.set(0.09 * side, 0.24, 0.235);
+    // Alis berkerut serius (miring ke tengah)
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.03), hairMat);
+    brow.position.set(0.09 * side, 0.325, 0.21);
+    brow.rotation.z = -0.38 * side;
+    const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.045, 0.02), makeMat(0xf9a8a8, 0.9));
+    cheek.position.set(0.14 * side, 0.12, 0.2);
+    const ear = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.1, 0.08), skinMat);
+    ear.position.set(0.225 * side, 0.2, 0);
+    headPivot.add(eyeBg, pupil, brow, cheek, ear);
+  });
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.045), skinMat);
+  nose.position.set(0, 0.16, 0.225);
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 0.035), makeMat(0xb4535a, 0.6));
+  mouth.position.set(0, 0.055, 0.21);
+  headPivot.add(nose, mouth);
+
+  // Rambut hitam diikat ke belakang: mahkota, panel belakang, cepol, helai samping
+  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.255, 18, 12), hairMat);
+  hairTop.scale.set(0.95, 1.02, 0.98);
+  hairTop.position.set(0, 0.27, -0.045);
+  hairTop.castShadow = true;
+  const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.13), hairMat);
+  hairBack.position.set(0, 0.08, -0.19);
+  const bun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), hairMat);
+  bun.position.set(0, 0.38, -0.24);
+  headPivot.add(hairTop, hairBack, bun);
+  [-1, 1].forEach((side) => {
+    const strand = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.3, 0.06), hairMat);
+    strand.position.set(0.21 * side, 0.12, 0.1);
+    strand.rotation.z = 0.08 * side;
+    headPivot.add(strand);
+  });
+
+  bodyPivot.add(headPivot);
+
+  return {
+    root, bodyPivot, headPivot, mouth,
+    leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot,
+    skirt, hem, isAmel: true,
+    state: 'idle', animTimer: 0, seed: Math.random() * 10
+  };
+}
+
+export function createKeeperCharacter() {
+  // v1.3: penjaga loket Sobuljou adalah Amel (avatar pemilik)
+  const keeper = buildAmelCharacter();
   keeper.root.userData.interactType = 'keeper';
   keeper.root.traverse((obj) => {
     obj.userData.interactType = 'keeper';
@@ -311,6 +497,8 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
   let targetRightArmX = 0;
   let targetLeftLegX = 0;
   let targetRightLegX = 0;
+  let targetRightArmZ = charObj.isAmel ? 0.1 : 0;
+  let skirtSway = 0;
   let mouthScaleY = 1;
 
   switch (charObj.state) {
@@ -322,6 +510,7 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
       targetLeftArmX = -swing * 0.65;
       targetRightArmX = swing * 0.65;
       targetBodyY = Math.abs(Math.sin(t * speed)) * 0.08;
+      skirtSway = Math.sin(t * speed) * 0.09;
       targetHeadX = Math.sin(t * speed * 2) * 0.04;
       break;
     }
@@ -359,6 +548,7 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
     }
     case 'wave': {
       targetRightArmX = -2.5 + Math.sin(t * 12) * 0.45;
+      targetRightArmZ = 0.55 + Math.sin(t * 12) * 0.3;
       targetHeadY = Math.sin(t * 4) * 0.15;
       mouthScaleY = 1.6;
       break;
@@ -369,6 +559,7 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
       targetHeadY = Math.sin(t * 1.1) * 0.08;
       targetLeftArmX = Math.sin(t * 2.2) * 0.05;
       targetRightArmX = -Math.sin(t * 2.2) * 0.05;
+      skirtSway = Math.sin(t * 2.2) * 0.025;
       break;
     }
   }
@@ -382,4 +573,9 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
   charObj.leftLegPivot.rotation.x += (targetLeftLegX - charObj.leftLegPivot.rotation.x) * lerp;
   charObj.rightLegPivot.rotation.x += (targetRightLegX - charObj.rightLegPivot.rotation.x) * lerp;
   charObj.mouth.scale.y += (mouthScaleY - charObj.mouth.scale.y) * lerp;
+  charObj.rightArmPivot.rotation.z += (targetRightArmZ - charObj.rightArmPivot.rotation.z) * lerp;
+  if (charObj.skirt) {
+    charObj.skirt.rotation.z += (skirtSway - charObj.skirt.rotation.z) * lerp;
+    if (charObj.hem) charObj.hem.rotation.z = charObj.skirt.rotation.z;
+  }
 }

@@ -221,7 +221,7 @@ export function buildStationForLevel(level, envRef) {
     const signBoard = new THREE.Mesh(
       new THREE.BoxGeometry(2.1, 0.72, 0.09),
       new THREE.MeshStandardMaterial({
-        map: makeSignTexture('CALON STASIUN', 'MASIH TANAH KOSONG', '#78350f', '#fde047'),
+        map: makeSignTexture('SOBULJOU', 'CALON STASIUN • TANAH KOSONG', '#78350f', '#fde047'),
         roughness: 0.75
       })
     );
@@ -280,7 +280,7 @@ export function buildStationForLevel(level, envRef) {
     const sign = new THREE.Mesh(
       new THREE.BoxGeometry(2.2, 0.55, 0.08),
       new THREE.MeshStandardMaterial({
-        map: makeSignTexture('LOKET DODO', 'TIKET & CURHAT', '#0f766e', '#fef08a'),
+        map: makeSignTexture('SOBULJOU', 'LOKET AMEL • TIKET & CURHAT', '#0f766e', '#fef08a'),
         roughness: 0.6
       })
     );
@@ -425,10 +425,10 @@ export function buildStationForLevel(level, envRef) {
     group.add(mainRoof);
 
     const titles = {
-      4: ['STASIUN DODO', 'EKSPRES NUSANTARA', '#991b1b'],
-      5: ['DODO CENTRAL', 'STASIUN KOTA MODERN', '#1d4ed8'],
-      6: ['DODO INTL HUB', 'TURKI • JEPANG • USA', '#b45309'],
-      7: ['DODO GALAXY 3000', 'MAGLEV ANTAR DIMENSI', '#0f172a']
+      4: ['SOBULJOU', 'EKSPRES NUSANTARA', '#991b1b'],
+      5: ['SOBULJOU CENTRAL', 'STASIUN KOTA MODERN', '#1d4ed8'],
+      6: ['SOBULJOU INTL HUB', 'TURKI • JEPANG • USA', '#b45309'],
+      7: ['SOBULJOU GALAXY 3000', 'MAGLEV ANTAR DIMENSI', '#0f172a']
     };
     const [tMain, tSub, tBg] = titles[level];
     const stationSign = new THREE.Mesh(
