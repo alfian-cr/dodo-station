@@ -83,7 +83,7 @@ function buildBaseCharacter({
   bodyPivot.add(torso);
 
   if (isKeeper) {
-    // Dasi kuning & badge nama Mas Dodo
+    // Dasi kuning & badge nama Amel
     const tie = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.04), makeMat(0xfacc15, 0.5));
     tie.position.set(0, 0.98, 0.19);
     bodyPivot.add(tie);
@@ -113,7 +113,7 @@ function buildBaseCharacter({
   rightArmPivot.add(rightArm, rightHand);
 
   if (isKeeper) {
-    // Stempel tiket di tangan kanan Mas Dodo
+    // Stempel tiket di tangan kanan Amel
     const stampHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 8), makeMat(0xd97706, 0.5));
     stampHandle.position.set(0, -0.58, 0.08);
     stampHandle.rotation.x = Math.PI / 2;
@@ -183,7 +183,7 @@ function buildBaseCharacter({
   headPivot.add(leftEyeBg, rightEyeBg, leftPupil, rightPupil, mouth);
 
   if (isKeeper) {
-    // Kumis ramah Mas Dodo + Topi Dinas Stasiun
+    // Kumis ramah Amel + Topi Dinas Stasiun
     const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.06), makeMat(0x1f2937, 0.8));
     mustache.position.set(0, 0.16, 0.23);
     headPivot.add(mustache);

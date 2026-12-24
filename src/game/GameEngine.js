@@ -84,7 +84,7 @@ export class GameEngine {
     const h = this.container.clientHeight || window.innerHeight;
 
     // FOV sempit memberi efek isometric diorama sinematik
-    this.camera = new THREE.PerspectiveCamera(w < h ? 40 : 32, w / h, 0.5, 160); // FOV adaptif portrait/landscape
+    this.camera = new THREE.PerspectiveCamera(w < h ? 46 : 34, w / h, 0.5, 180); // v1.4.1 FOV portrait lebih lebar: gereja+gunung salju masuk frame
     this._setDefaultCamera();
 
     this.renderer = new THREE.WebGLRenderer({
@@ -115,9 +115,11 @@ export class GameEngine {
   _setDefaultCamera() {
     const isPortrait = (this.container.clientHeight || window.innerHeight) > (this.container.clientWidth || window.innerWidth);
     if (isPortrait) {
-      this.camera.position.set(13.5, 12.5, 16); // portrait lebih dekat, karakter terbaca
+      // v1.4.1 mundur + geser: Amel/warga tidak tertutup loket & panel,
+      // menara gereja utuh, gunung salju terlihat
+      this.camera.position.set(15, 13.5, 19.5);
     } else {
-      this.camera.position.set(13, 12, 15);
+      this.camera.position.set(15, 13, 18);
     }
   }
 
@@ -155,7 +157,7 @@ export class GameEngine {
 
     // Karakter utama Amel, penjaga loket Sobuljou
     this.keeper = createKeeperCharacter();
-    this.keeper.root.position.set(0, 0, -0.9);
+    this.keeper.root.position.set(-2.35, 0, 0.55); // v1.4.1 Amel di depan-samping loket, terlihat penuh
     this.scene.add(this.keeper.root);
 
     // Kereta api & sistem partikel
@@ -169,12 +171,12 @@ export class GameEngine {
 
   _initControls() {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0, 1.05, 0.3);
+    this.controls.target.set(0, 1.7, -2.6); // v1.4.1 target ke desa: scene naik, panel bawah tidak menutup warga
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = false;
     this.controls.minDistance = 10;
-    this.controls.maxDistance = 32;
+    this.controls.maxDistance = 40;
     this.controls.minPolarAngle = Math.PI * 0.18;
     this.controls.maxPolarAngle = Math.PI * 0.42;
     this.controls.minAzimuthAngle = -Math.PI * 0.35;
@@ -184,7 +186,7 @@ export class GameEngine {
 
   resetCamera() {
     this._setDefaultCamera();
-    this.controls.target.set(0, 1.3, 0.3);
+    this.controls.target.set(0, 1.7, -2.6);
     this.controls.update();
     this.sound.playPop();
   }
@@ -239,7 +241,7 @@ export class GameEngine {
       const msg = jokes[ji];
       this.onUIEvent('keeperSpeak', { text: msg, tag: 'Sapaan', tagClass: 'tag-mission' });
       this.audioQueue?.enqueue({
-        kind: 'joke', profile: 'dodo', priority: 70,
+        kind: 'joke', profile: 'amel', priority: 70,
         text: msg, voiceId: `joke_${ji + 1}`,
         onStart: () => this.startKeeperSpeaking(),
         onEnd: () => this.stopKeeperSpeaking()
@@ -839,8 +841,8 @@ export class GameEngine {
         });
       }
       this.audioQueue.enqueue({
-        kind: 'dodo_reply',
-        profile: 'dodo',
+        kind: 'amel_reply',
+        profile: 'amel',
         priority: 75,
         text: replyText,
         audioBase64: aiOverride?.audioBase64 || null,
@@ -1087,7 +1089,7 @@ export class GameEngine {
 
     this.sound.playUpgradeFanfare();
     this.audioQueue?.enqueue({
-      kind: 'mission_claim', profile: 'dodo', priority: 78,
+      kind: 'mission_claim', profile: 'amel', priority: 78,
       text: 'Misi selesai! Hadiahnya sudah masuk, terima kasih sudah membantu Amel!',
       voiceId: 'mission_claim',
       onStart: () => this.startKeeperSpeaking(),
@@ -1113,7 +1115,7 @@ export class GameEngine {
     if (this.state.money < cfg.cost) {
       this.sound.playReject();
       this.audioQueue?.enqueue({
-        kind: 'upgrade_kurang', profile: 'dodo', priority: 72,
+        kind: 'upgrade_kurang', profile: 'amel', priority: 72,
         text: 'Uangnya belum cukup, Kak. Kumpulkan dulu dari tiket dan gift penonton ya!',
         voiceId: 'upgrade_kurang',
         onStart: () => this.startKeeperSpeaking(),
@@ -1168,7 +1170,7 @@ export class GameEngine {
     } else {
       this.sound.playBell();
       this.audioQueue?.enqueue({
-        kind: 'bell', profile: 'dodo', priority: 55,
+        kind: 'bell', profile: 'amel', priority: 55,
         text: 'Ding ding! Loket dibuka, ayo siapa berikutnya yang mau beli tiket?',
         voiceId: 'bell_sapa',
         onStart: () => this.startKeeperSpeaking(),

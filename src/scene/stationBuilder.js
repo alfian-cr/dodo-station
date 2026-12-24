@@ -218,7 +218,7 @@ export function buildLivingEnvironment(scene) {
     church.add(win);
   });
   church.add(nave, naveRoof, tower, spire, crossV, crossH);
-  church.position.set(-7, 0, -16.5);
+  church.position.set(-6.2, 0, -15.5); // v1.4.1 menara tidak terpotong frame portrait
   church.scale.setScalar(0.8);
   church.rotation.y = 0.45;
   village.add(church);
@@ -227,9 +227,16 @@ export function buildLivingEnvironment(scene) {
   const riverCanvas = document.createElement('canvas');
   riverCanvas.width = 64; riverCanvas.height = 64;
   const rctx = riverCanvas.getContext('2d');
-  rctx.fillStyle = '#38bdf8'; rctx.fillRect(0, 0, 64, 64);
-  rctx.fillStyle = 'rgba(255,255,255,0.55)';
-  rctx.fillRect(0, 8, 64, 5); rctx.fillRect(0, 38, 64, 4);
+  rctx.fillStyle = '#0284c7'; rctx.fillRect(0, 0, 64, 64);
+  // v1.4.1 garis arus bergelombang + buih tepi agar terbaca sungai
+  rctx.strokeStyle = 'rgba(255,255,255,0.75)'; rctx.lineWidth = 3;
+  for (const y0 of [10, 30, 50]) {
+    rctx.beginPath();
+    for (let x = 0; x <= 64; x += 4) rctx.lineTo(x, y0 + Math.sin(x / 7) * 3);
+    rctx.stroke();
+  }
+  rctx.fillStyle = 'rgba(186,230,253,0.9)';
+  rctx.fillRect(0, 0, 4, 64); rctx.fillRect(60, 0, 4, 64);
   const riverTex = new THREE.CanvasTexture(riverCanvas);
   riverTex.wrapS = riverTex.wrapT = THREE.RepeatWrapping;
   riverTex.repeat.set(1, 3);
@@ -237,7 +244,7 @@ export function buildLivingEnvironment(scene) {
   const riverMat = new THREE.MeshStandardMaterial({
     map: riverTex, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.9
   });
-  const riverSegGeo = new THREE.BoxGeometry(1.35, 0.05, 4.6);
+  const riverSegGeo = new THREE.BoxGeometry(1.9, 0.06, 4.8); // v1.4.1 sungai lebih lebar, terbaca sungai bukan papan
   [[-3.5, -19, 0.25], [-4.6, -14.8, -0.2], [-3.4, -10.6, 0.3], [-4.8, -6.6, -0.35], [-6.4, -3, -0.7]]
     .forEach(([x, z, rot]) => {
       const seg = new THREE.Mesh(riverSegGeo, riverMat);
@@ -545,7 +552,7 @@ export function buildStationForLevel(level, envRef) {
     topSlab.userData.interactType = 'booth';
     group.add(counter, topSlab);
 
-    // Sayap bangunan kiri & kanan (memberi ruang terbuka di tengah untuk Mas Dodo & penumpang)
+    // Sayap bangunan kiri & kanan (memberi ruang terbuka di tengah untuk Amel & penumpang)
     const wingWidth = isCity ? 4.4 : 3.2;
     const wingHeight = isIntl ? 3.8 : isCity ? 3.3 : 2.8;
     const wingX = isCity ? 4.2 : 3.5;
@@ -580,7 +587,7 @@ export function buildStationForLevel(level, envRef) {
     const titles = {
       4: ['SOBULJOU', 'EKSPRES NUSANTARA', '#991b1b'],
       5: ['SOBULJOU CENTRAL', 'STASIUN KOTA MODERN', '#1d4ed8'],
-      6: ['SOBULJOU INTL HUB', 'TURKI • JEPANG • USA', '#b45309'],
+      6: ['SOBULJOU NEGERI AWAN', 'KOTA JAMUR • DESA SALJU • PINUS BIRU', '#b45309'],
       7: ['SOBULJOU GALAXY 3000', 'MAGLEV ANTAR DIMENSI', '#0f172a']
     };
     const [tMain, tSub, tBg] = titles[level];

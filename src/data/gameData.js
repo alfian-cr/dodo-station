@@ -197,7 +197,7 @@ export const DESTINATIONS = [
     id: 'jepang', destinationId: 'desa-salju-abadi', name: 'Desa Salju Abadi', category: 'Negeri Awan', minLevel: 6, baseFare: 28000,
     aliases: ['jepang', 'tokyo'],
     requests: [
-      'Saya mau ke Hutan Pinus Biru! Mau ngadem di bawah pohonnya.',
+      'Saya mau ke Desa Salju Abadi! Mau main salju sepuasnya.',
       'Kak, satu tiket ke Desa Salju Abadi ya, pulang pergi!'
     ],
     acceptReplies: [
@@ -210,7 +210,7 @@ export const DESTINATIONS = [
     id: 'amerika', destinationId: 'hutan-pinus-biru', name: 'Hutan Pinus Biru', category: 'Negeri Awan', minLevel: 6, baseFare: 30000,
     aliases: ['amerika', 'new york', 'usa'],
     requests: [
-      'Saya mau ke Desa Salju Abadi! Mau main salju sepuasnya.',
+      'Saya mau ke Hutan Pinus Biru! Mau ngadem di bawah pohonnya.',
       'Kak, jurusan Hutan Pinus Biru lewat sini gak?'
     ],
     acceptReplies: [

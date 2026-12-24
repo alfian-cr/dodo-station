@@ -1,5 +1,5 @@
-// Manifest suara Amel (ZONOS3-Mini lokal, embedding perempuan bawaan).
-// File: assets/voice/<id>.mp3 — dihasilkan tools/gen_voice.mjs, jangan edit manual.
+// Manifest suara Amel (ArboTTS Nina v3 Apache-2.0, perempuan Bahasa Indonesia).
+// File: assets/voice/<id>.mp3 — dihasilkan tools/gen_voice_nina.py, jangan edit manual.
 export const VOICE_TEXTS = {
  "greeting_start": "Halo penonton! Selamat datang di Stasiun Sobuljou! Amel siap jaga loket, ayo ketik tujuanmu di komentar!",
  "voice_on": "Suara Amel aktif!",

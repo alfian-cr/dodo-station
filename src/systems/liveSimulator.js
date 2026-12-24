@@ -35,10 +35,10 @@ export class LiveSimulator {
   createRandomPassengerRequest(stationLevel) {
     const profile = this._pick(TIKTOK_PROFILES);
 
-    // Campurkan rute sesuai level dan rute kocak seperti Turki/Jepang/Amerika
+    // Campurkan rute sesuai level dan rute Negeri Awan
     let pool = DESTINATIONS;
     if (stationLevel <= 1 && Math.random() < 0.45) {
-      // Sering munculkan komentar ikonik: Turki, Jepang, Amerika, atau Lokal
+      // Sering munculkan komentar ikonik: Kota Jamur, Desa Salju Abadi, Hutan Pinus Biru, atau Lokal
       pool = DESTINATIONS.filter((d) => ['turki', 'jepang', 'amerika', 'warung', 'kampung', 'bandung'].includes(d.id));
     }
 

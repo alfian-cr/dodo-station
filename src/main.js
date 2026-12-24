@@ -23,6 +23,18 @@ sound.setVoiceEnabled(gameState.settings.voiceEnabled ?? true);
 sound.setVolume(gameState.settings.volume ?? 85);
 
 const audioQueue = new AudioQueueManager(sound, { gapMs: 420, maxQueueSize: 12 });
+
+// v1.4.1 chat bisa ciut; di portrait mulai ciut agar warga/penumpang terlihat
+{
+  const panel = document.getElementById('chat-panel');
+  const btn = document.getElementById('btn-toggle-chat');
+  if (panel && btn) {
+    const sync = () => { btn.textContent = panel.classList.contains('chat-collapsed') ? '💬 Chat ▸' : '💬 Chat ▾'; };
+    if (window.matchMedia('(orientation: portrait)').matches) panel.classList.add('chat-collapsed');
+    sync();
+    btn.addEventListener('click', () => { panel.classList.toggle('chat-collapsed'); sync(); });
+  }
+}
 audioQueue.setEnabled(gameState.settings.voiceEnabled ?? true);
 
 const geminiCommentReader = new GeminiCommentReader({
@@ -212,9 +224,9 @@ function hostAnswerComment(user, text, kind) {
   lastHostAnswerAt = now;
   // Tampilkan jawaban host di chat (kind dodo agar tidak memicu jawaban lagi)
   setTimeout(() => {
-    addChatMessage({ user: 'Amel', text: ans.text, kind: 'dodo' });
+    addChatMessage({ user: 'Amel', text: ans.text, kind: 'host' });
     audioQueue.enqueue({
-      kind: 'host_answer', profile: 'dodo', priority: 65,
+      kind: 'host_answer', profile: 'amel', priority: 65,
       text: ans.text, segments: ans.segments,
       onStart: () => engine.startKeeperSpeaking(),
       onEnd: () => engine.stopKeeperSpeaking()
@@ -223,7 +235,7 @@ function hostAnswerComment(user, text, kind) {
 }
 
 function addChatMessage({ user, text, kind = 'banter' }) {
-  if (kind !== 'dodo' && user !== 'Pengumuman Stasiun' && text) {
+  if (kind !== 'host' && user !== 'Pengumuman Stasiun' && text) {
     hostAnswerComment(user || 'Penonton', text, kind);
   }
   const item = document.createElement('div');
@@ -398,7 +410,7 @@ function showKeeperBubble({ text, tag, tagClass, chatLine }) {
   els.decisionBadge.className = `decision-tag ${tagClass || ''}`;
 
   if (chatLine) {
-    addChatMessage({ user: 'Amel', text: chatLine, kind: 'dodo' });
+    addChatMessage({ user: 'Amel', text: chatLine, kind: 'host' });
   }
 
   clearTimeout(keeperBubbleTimer);
@@ -477,7 +489,7 @@ const wsClient = new LiveWsClient({
         const v = msg.payload;
         if (!v || !gameState.settings.voiceEnabled) break;
         if (v.kind === 'announcement') {
-          addChatMessage({ user: 'Pengumuman Stasiun', text: v.text, kind: 'dodo' });
+          addChatMessage({ user: 'Pengumuman Stasiun', text: v.text, kind: 'host' });
         }
         audioQueue.enqueue({
           kind: v.kind || 'voice',
@@ -488,8 +500,8 @@ const wsClient = new LiveWsClient({
           audioBase64: v.audioBase64 || null,
           mimeType: v.mimeType || 'audio/mpeg',
           dedupKey: v.kind === 'announcement' ? null : `${v.kind}:${v.username || ''}:${v.text}`,
-          onStart: v.profile === 'dodo' ? () => engine.startKeeperSpeaking() : null,
-          onEnd: v.profile === 'dodo' ? () => engine.stopKeeperSpeaking() : null
+          onStart: v.profile === 'amel' ? () => engine.startKeeperSpeaking() : null,
+          onEnd: v.profile === 'amel' ? () => engine.stopKeeperSpeaking() : null
         });
         break;
       }
@@ -513,7 +525,7 @@ const wsClient = new LiveWsClient({
           els.giftBanner.classList.add('hidden');
         }, 4200);
         audioQueue.enqueue({
-          kind: 'gift_thanks', profile: 'dodo', priority: 80,
+          kind: 'gift_thanks', profile: 'amel', priority: 80,
           text: HOST_PHRASES.gift_thanks, voiceId: 'gift_thanks',
           onStart: () => engine.startKeeperSpeaking(),
           onEnd: () => engine.stopKeeperSpeaking()
@@ -770,11 +782,11 @@ els.btnStartGame.addEventListener('click', () => {
   addChatMessage({
     user: 'Sistem LIVE',
     text: 'Siaran dimulai! Hubungkan username TikTok di menu LIVE atau mainkan mode simulasi!',
-    kind: 'dodo'
+    kind: 'host'
   });
-  addChatMessage({ user: 'Amel', text: HOST_PHRASES.greeting_start, kind: 'dodo' });
+  addChatMessage({ user: 'Amel', text: HOST_PHRASES.greeting_start, kind: 'host' });
   audioQueue.enqueue({
-    kind: 'greeting', profile: 'dodo', priority: 90,
+    kind: 'greeting', profile: 'amel', priority: 90,
     text: HOST_PHRASES.greeting_start, voiceId: 'greeting_start',
     onStart: () => engine.startKeeperSpeaking(),
     onEnd: () => engine.stopKeeperSpeaking()

@@ -328,7 +328,7 @@ select {
   border-radius: 999px;
 }
 
-.avatar-dodo {
+.avatar-amel {
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -627,7 +627,7 @@ select {
   background: rgba(157, 23, 77, 0.65);
 }
 
-.chat-item.chat-dodo {
+.chat-item.chat-host {
   border-left-color: #fbbf24;
   background: rgba(120, 53, 15, 0.68);
 }
@@ -638,7 +638,7 @@ select {
   margin-right: 5px;
 }
 
-.chat-item.chat-dodo .chat-user {
+.chat-item.chat-host .chat-user {
   color: #fde68a;
 }
 
@@ -1386,4 +1386,14 @@ html, body { height: 100dvh; }
   .chat-feed { max-height: 22dvh; }
   .bottom-area { flex-direction: row; align-items: flex-end; }
   .controls-dock { width: min(420px, 52vw); }
+}
+
+/* v1.4.1 chat bisa ciut agar tidak menutup penumpang/warga */
+.btn-toggle-chat { align-self: flex-start; background: rgba(15,23,42,.72); color:#e2e8f0;
+  border:1px solid var(--glass-border); border-radius:999px; padding:5px 12px;
+  font-size:.74rem; font-weight:800; cursor:pointer; min-height:32px; }
+.chat-panel.chat-collapsed .chat-feed, .chat-panel.chat-collapsed .custom-chat-form { display:none; }
+@media (max-width: 480px) {
+  .chat-feed { max-height: 92px; }
+  .controls-dock { padding: 8px; }
 }

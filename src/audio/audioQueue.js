@@ -116,7 +116,7 @@ export class AudioQueueManager {
       }
 
       if (!played && !item.segments?.length && !item.voiceId) {
-        // speakPromise: file clone Mas dulu, fallback TTS id-ID
+        // speakPromise: file suara Amel dulu, fallback TTS id-ID
         await this.sound.speakPromise(item.text, item.profile, item.onStart, item.onEnd);
       }
     } catch {

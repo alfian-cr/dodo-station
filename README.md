@@ -63,7 +63,7 @@ keputusan lucu, dan bangun stasiun impian sampai era futuristik.
   galaksi), judul layar awal, dan label penjaga loket. Nama aplikasi di
   launcher Android menjadi **SOBULJOU**; package name tetap
   `com.example.mygame` dan keystore sama, jadi APK menimpa v1.2 tanpa
-  uninstall dan save aman. Suara host clone Mas Dodo tidak berubah.
+  uninstall dan save aman. Suara host Amel perempuan.
 - **Tampilan APK sesuai genre**: ikon launcher (semua densitas + adaptif)
   menampilkan Amel gaun daun di depan papan SOBULJOU dan kereta merah di
   atas rel; splash portrait/landscape dengan komposisi yang sama.
@@ -92,7 +92,7 @@ Di dalam game: ketuk **MULAI JAGA LOKET**, layani penumpang yang datang,
 ketuk bel loket, koin melayang, atau kereta untuk interaksi 3D, kumpulkan
 uang, lalu naikkan level stasiunmu.
 
-## Perubahan v1.2.0 — Suara Host Clone Mas Dodo
+## Perubahan v1.2.0 — Suara Host (sejarah)
 
 Suara host sebelumnya hilang karena setting TTS bawaan mati (`tts: false`)
 dan jalur ElevenLabs/Gemini butuh backend + API key yang tidak ada di APK.
@@ -161,3 +161,18 @@ APK di Release ditandatangani kunci debug baru, berbeda dari APK lama.
 **Uninstall dulu game lama** sebelum install versi ini, kalau tidak Android
 akan menolak karena tanda tangan berbeda. Data save lama kemungkinan ikut
 hilang saat uninstall.
+
+
+## Perubahan v1.4.1 — Perbaikan temuan verifikasi Shin
+- Framing portrait: kamera mundur/FOV 46, Amel di depan-samping loket,
+  chat bisa ciut (portrait mulai ciut), menara gereja utuh, gunung salju
+  terlihat, sungai lebih lebar dengan arus bergelombang.
+- Papan level 6 jadi nama fantasi; request Desa Salju Abadi/Hutan Pinus
+  Biru tidak tertukar lagi.
+- Profil suara `amel`, fallback TTS perempuan id-ID.
+- Suara Amel diregenerasi ArboTTS Nina v3 (Apache-2.0, perempuan
+  Bahasa Indonesia; AmericanFemale terdengar Inggris), loudnorm -16 LUFS.
+  Belum final sebelum lolos dengar pemilik.
+- Build release debuggable=false, ikon adaptif safe zone 66%,
+  server/tests/file pengembangan dikeluarkan dari APK.
+  usesCleartextTraffic tetap true untuk WS lokal 127.0.0.1 LIVE.

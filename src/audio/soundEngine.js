@@ -1,12 +1,12 @@
 /**
  * SoundEngine - Mesin audio multi-voice + efek stasiun + atmosfer hidup.
  * Mendukung profil:
- * - dodo: ElevenLabs Voice ID pria (atau TTS pria fallback)
+ * - amel: suara host Amel perempuan (file lokal, fallback TTS perempuan id-ID)
  * - commentator: Narator perempuan bahasa Indonesia
  * - announcer: Pengumuman stasiun formal + chime ding-dong
  * - visitor_male / visitor_female: Variasi suara pengunjung stasiun
  *
- * Suara host utama: clone suara Mas sendiri (ZONOS3-Mini) yang sudah
+ * Suara host utama: suara Amel sendiri (ZONOS3-Mini) yang sudah
  * direkam jadi file lokal assets/voice/*.mp3 (voiceManifest.js).
  * TTS Android/Web Speech id-ID hanya fallback untuk kalimat dinamis.
  */
@@ -222,11 +222,11 @@ export class SoundEngine {
     const idVoices = voices.filter((v) => (v.lang || '').toLowerCase().startsWith('id'));
     if (!idVoices.length) return null;
 
-    if (profile === 'commentator' || profile === 'visitor_female') {
+    if (profile === 'amel' || profile === 'commentator' || profile === 'visitor_female' || profile === 'announcer') {
       const fem = idVoices.find((v) => /female|perempuan|wanita|gadis|sari|damayanti|id-id-x-idd|id-id-x-dfz/i.test(v.name));
       return fem || idVoices[0];
     }
-    if (profile === 'dodo' || profile === 'announcer' || profile === 'visitor_male') {
+    if (profile === 'visitor_male') {
       const male = idVoices.find((v) => /male|pria|laki|ardi|budi|id-id-x-idc|id-id-x-ide/i.test(v.name));
       return male || idVoices[idVoices.length - 1];
     }
@@ -239,14 +239,14 @@ export class SoundEngine {
       case 'commentator':
         return { pitch: 1.18, rate: Math.min(1.45, r * 1.02) };
       case 'announcer':
-        return { pitch: 0.84, rate: Math.max(0.72, r * 0.92) };
+        return { pitch: 1.05, rate: Math.max(0.72, r * 0.92) };
       case 'visitor_female':
         return { pitch: 1.24, rate: r };
       case 'visitor_male':
         return { pitch: 0.9, rate: r };
-      case 'dodo':
+      case 'amel':
       default:
-        return { pitch: 0.98, rate: r };
+        return { pitch: 1.15, rate: r };
     }
   }
 
@@ -292,7 +292,7 @@ export class SoundEngine {
     });
   }
 
-  /** Memutar file suara clone Mas lokal. Promise true bila benar terputar. */
+  /** Memutar file suara suara Amel lokal. Promise true bila benar terputar. */
   playVoiceFilePromise(voiceId, onStart = null, onEnd = null) {
     return new Promise((resolve) => {
       if (!this.voiceEnabled || !voiceId) { resolve(false); return; }
@@ -319,8 +319,8 @@ export class SoundEngine {
     });
   }
 
-  /** Memutar segmen berurutan: {voiceId} clone Mas, {tts} fallback id-ID. */
-  async speakSegmentsPromise(segments, profile = 'dodo', onStart = null, onEnd = null) {
+  /** Memutar segmen berurutan: {voiceId} suara Amel, {tts} fallback id-ID. */
+  async speakSegmentsPromise(segments, profile = 'amel', onStart = null, onEnd = null) {
     if (!this.voiceEnabled || !segments?.length) { if (onEnd) onEnd(); return false; }
     let any = false;
     for (const seg of segments) {
@@ -366,7 +366,7 @@ export class SoundEngine {
    */
   speakIndonesian(text, _rate = 1.05, onStart = null, onEnd = null) {
     // Clone suara Mas selalu didahulukan; TTS hanya fallback kalimat dinamis.
-    this.speakPromise(text, 'dodo', onStart, onEnd);
+    this.speakPromise(text, 'amel', onStart, onEnd);
   }
 
   /**
@@ -379,7 +379,7 @@ export class SoundEngine {
         resolve(false);
         return;
       }
-      // 1) Frasa tetap host -> file clone suara Mas (tidak tergantung toggle TTS)
+      // 1) Frasa tetap host -> file suara Amel (tidak tergantung toggle TTS)
       const vid = voiceIdForText(text);
       if (vid) {
         this.playVoiceFilePromise(vid, onStart, onEnd).then(resolve);
