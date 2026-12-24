@@ -12,7 +12,9 @@ import { AIService } from '../server/aiService.js';
 import { VoiceService } from '../server/voiceService.js';
 import { startServer } from '../server.js';
 import { getDefaultState } from '../src/systems/saveManager.js';
-import { STATION_LEVELS, parseDestinationFromComment } from '../src/data/gameData.js';
+import { STATION_LEVELS, parseDestinationFromComment, DESTINATIONS } from '../src/data/gameData.js';
+import { answerComment, HOST_PHRASES } from '../src/audio/hostBrain.js';
+import { VOICE_TEXTS, voiceIdForText } from '../src/audio/voiceManifest.js';
 
 async function run() {
   console.log('1. Verifikasi DOM IDs antara index.html & src/main.js...');
@@ -200,6 +202,25 @@ async function run() {
   srv.wss.close();
   srv.httpServer.close();
   console.log('   OK');
+  console.log('8. Verifikasi penjawab host Bahasa Indonesia & manifest suara clone...');
+  const a1 = answerComment({ username: '@budi', text: 'Harga tiket ke Turki berapa?', stationLevel: 2, money: 1000 });
+  assert.strictEqual(a1.segments[0].voiceId, 'price_turki');
+  const a2 = answerComment({ username: '@siti', text: 'Assalamualaikum Mas', stationLevel: 0, money: 0 });
+  assert.strictEqual(a2.intent, 'salam');
+  const a3 = answerComment({ username: '@andi', text: 'Saya mau ke Bandung', stationLevel: 1, money: 0 });
+  assert.strictEqual(a3, null); // permintaan tiket ditangani alur penumpang
+  const a4 = answerComment({ username: '@x', text: 'Jadwal kereta jam berapa?', stationLevel: 3, money: 0 });
+  assert.ok(a4.segments[0].voiceId.startsWith('ans_jadwal'));
+  // Semua frasa host & balasan destinasi punya file suara di manifest
+  for (const id of Object.keys(HOST_PHRASES)) assert.ok(VOICE_TEXTS[id], `manifest hilang: ${id}`);
+  for (const d of DESTINATIONS) {
+    for (const t of [...d.acceptReplies, ...d.rejectReplies]) {
+      assert.ok(voiceIdForText(t), `balasan tanpa suara clone: ${t}`);
+    }
+  }
+  assert.strictEqual(getDefaultState().settings.tts, true);
+  console.log(`   OK (${Object.keys(VOICE_TEXTS).length} frasa suara clone)`);
+
   console.log('\nSEMUA PENGUJIAN BERHASIL!');
 }
 

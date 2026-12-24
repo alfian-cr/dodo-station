@@ -27,7 +27,7 @@ export function getDefaultState() {
     settings: {
       quality: 'medium',
       sfx: true,
-      tts: false,
+      tts: true, // fallback TTS id-ID; suara host utama clone Mas (file lokal)
       autoChat: true,
       tiktokUsername: '',
       autoMode: true,
@@ -52,13 +52,17 @@ export function loadGameState() {
     if (!raw) return { state: getDefaultState(), hasExistingSave: false };
     const parsed = JSON.parse(raw);
     const def = getDefaultState();
+    const settings = { ...def.settings, ...(parsed.settings || {}) };
+    // Migrasi v1.2: save lama menyimpan tts:false sehingga suara host hilang.
+    // Nyalakan lagi sekali; setelah itu pilihan pengguna dihormati.
+    if (!settings.voiceV12) { settings.tts = true; settings.voiceEnabled = true; settings.voiceV12 = true; }
     return {
       hasExistingSave: true,
       state: {
         ...def,
         ...parsed,
         stats: { ...def.stats, ...(parsed.stats || {}) },
-        settings: { ...def.settings, ...(parsed.settings || {}) },
+        settings,
         activeMissions: Array.isArray(parsed.activeMissions) ? parsed.activeMissions : def.activeMissions
       }
     };

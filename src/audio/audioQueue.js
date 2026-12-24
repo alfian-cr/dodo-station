@@ -100,7 +100,13 @@ export class AudioQueueManager {
       }
 
       let played = false;
-      if (item.audioBase64) {
+      if (item.segments?.length) {
+        played = await this.sound.speakSegmentsPromise(
+          item.segments, item.profile, item.onStart, item.onEnd);
+      } else if (item.voiceId) {
+        played = await this.sound.playVoiceFilePromise(item.voiceId, item.onStart, item.onEnd);
+      }
+      if (!played && item.audioBase64) {
         played = await this.sound.playVoiceAudioPromise(
           item.audioBase64,
           item.mimeType || 'audio/mpeg',
@@ -109,12 +115,9 @@ export class AudioQueueManager {
         );
       }
 
-      if (!played) {
-        if (this.sound.ttsEnabled) {
-          await this.sound.speakPromise(item.text, item.profile, item.onStart, item.onEnd);
-        } else {
-          await this.sound.animateLipSyncOnly(item.text, item.onStart, item.onEnd);
-        }
+      if (!played && !item.segments?.length && !item.voiceId) {
+        // speakPromise: file clone Mas dulu, fallback TTS id-ID
+        await this.sound.speakPromise(item.text, item.profile, item.onStart, item.onEnd);
       }
     } catch {
       if (item.onEnd) item.onEnd();

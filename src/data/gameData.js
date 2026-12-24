@@ -101,12 +101,10 @@ export const DESTINATIONS = [
     ],
     acceptReplies: [
       'Bandung siap! Jangan lupa beli batagor buat Mas Dodo ya!',
-      'Tiket Bandung meluncur! Hati-hati kena macet di hati mantan.',
-      'Oke ke Bandung! Nanti turun langsung nyari cilok anget.'
+      'Tiket Bandung meluncur! Hati-hati kena macet di hati mantan.'
     ],
     rejectReplies: [
-      'Waduh, masinisnya lagi ngantre seblak level 10, ditunda dulu ya!',
-      'Bandung lagi penuh sama rombongan healing, coba naik misi aja!'
+      'Waduh, masinisnya lagi ngantre seblak level 10, ditunda dulu ya!'
     ]
   },
   {
@@ -124,8 +122,7 @@ export const DESTINATIONS = [
       'Berangkat ke Jogja! Awas baper kalau denger lagu di Tugu.'
     ],
     rejectReplies: [
-      'Relnya belum nyambung sampai Tugu, Kak! Baru sampai semak belukar ini!',
-      'Ke Jogja naik niat dulu ya, kereta kita belum jadi!'
+      'Relnya belum nyambung sampai Tugu, Kak! Baru sampai semak belukar ini!'
     ]
   },
   {
@@ -143,8 +140,7 @@ export const DESTINATIONS = [
       'Tiket Surabaya dicetak! Sukses terus bisnisnya, Bosku!'
     ],
     rejectReplies: [
-      'Surabaya jauh, Mas! Ini stasiun aja masih bentuk tanah kapling!',
-      'Waduh belum ada kereta ke Surabaya, naik semangat dulu ya!'
+      'Surabaya jauh, Mas! Ini stasiun aja masih bentuk tanah kapling!'
     ]
   },
   {
@@ -162,8 +158,7 @@ export const DESTINATIONS = [
       'Cus ke Bali! Jangan lupa oleh-oleh pie susu buat penonton LIVE!'
     ],
     rejectReplies: [
-      'Ke Bali relnya ketahan selat, Kak! Tunggu stasiun gede dulu!',
-      'Stasiun aja belum ada atapnya, masa udah minta sunset di Kuta!'
+      'Ke Bali relnya ketahan selat, Kak! Tunggu stasiun gede dulu!'
     ]
   },
   {
@@ -181,8 +176,7 @@ export const DESTINATIONS = [
       'Tiket ke Turki disahkan! Nanti jangan lupa salam buat kucing Istanbul!'
     ],
     rejectReplies: [
-      'Turki? Tiketnya ada, relnya belum ada, Pak!',
-      'Ke Turki dari tanah kosong? Bapak kira rel kita nyebrang samudra pakai bambu?'
+      'Turki? Tiketnya ada, relnya belum ada, Pak!'
     ]
   },
   {
@@ -200,8 +194,7 @@ export const DESTINATIONS = [
       'Ke Jepang diterima! Nanti di Akihabara beliin Mas Dodo action figure ya!'
     ],
     rejectReplies: [
-      'Jepang? Di sini aja gerbongnya masih pakai gerobak dorong, Kak!',
-      'Tiket ke Jepang belum tersedia, tapi kalau mau ke warung depan tinggal belok!'
+      'Jepang? Di sini aja gerbongnya masih pakai gerobak dorong, Kak!'
     ]
   },
   {
@@ -219,8 +212,7 @@ export const DESTINATIONS = [
       'Amerika oke! Jangan lupa pakai jaket, di Samudra Pasifik anginnya kenceng!'
     ],
     rejectReplies: [
-      'Amerika? Masinis kita aja bahasa Inggrisnya masih "yes no maybe"!',
-      'Rel ke Amerika masih ketutup laut, Kak! Bantu bangun Stasiun Internasional dulu!'
+      'Amerika? Masinis kita aja bahasa Inggrisnya masih "yes no maybe"!'
     ]
   },
   {
@@ -238,8 +230,7 @@ export const DESTINATIONS = [
       'Berangkat ke Korea! Kalau ketemu oppa bilangin Mas Dodo juga mirip dikit!'
     ],
     rejectReplies: [
-      'Ke Korea belum ada jalur K-Train, Kak! Sabar ya, oppa-nya juga lagi antre!',
-      'Korea jauh banget Kak, di sini baru ada warung kopi!'
+      'Ke Korea belum ada jalur K-Train, Kak! Sabar ya, oppa-nya juga lagi antre!'
     ]
   },
   {
@@ -257,8 +248,7 @@ export const DESTINATIONS = [
       'Tiket ke Mars diterima! Jangan lupa bawa oksigen cadangan!'
     ],
     rejectReplies: [
-      'Ke Mars?! Stasiun kita aja belum punya gerbang luar angkasa, Bro!',
-      'Mars masih di luar jangkauan rel baja! Upgrade ke Stasiun Futuristik dulu!'
+      'Ke Mars?! Stasiun kita aja belum punya gerbang luar angkasa, Bro!'
     ]
   },
   {
@@ -276,8 +266,7 @@ export const DESTINATIONS = [
       'Atlantis disetujui! Hati-hati keretanya agak lembap!'
     ],
     rejectReplies: [
-      'Atlantis? Keretanya nanti konslet kena air laut, Kak!',
-      'Belum ada rute bawah laut! Mas Dodo aja belum bisa berenang gaya kupu-kupu!'
+      'Atlantis? Keretanya nanti konslet kena air laut, Kak!'
     ]
   },
   {
@@ -295,8 +284,7 @@ export const DESTINATIONS = [
       'Oke diterima! Sekalian nitip gorengan tempe ya Kak!'
     ],
     rejectReplies: [
-      'Ke warung sebelah tinggal ngesot aja kali, gak usah beli tiket!',
-      'Duh jauh banget tuh, 20 meter! Jalan kaki sehat lho!'
+      'Ke warung sebelah tinggal ngesot aja kali, gak usah beli tiket!'
     ]
   },
   {
@@ -314,8 +302,7 @@ export const DESTINATIONS = [
       'Tiket mudik disahkan! Hati-hati di jalan, jangan lupa bawa rindu!'
     ],
     rejectReplies: [
-      'Waduh, bus mudiknya baru lewat barusan, tunggu misi khusus aja ya!',
-      'Rute kampung lagi padat merayap, coba ambil tantangan dulu!'
+      'Waduh, bus mudiknya baru lewat barusan, tunggu misi khusus aja ya!'
     ]
   }
 ];
@@ -447,13 +434,11 @@ export function parseDestinationFromComment(text) {
       baseFare: isFar ? 24000 : 9000,
       requests: [text],
       acceptReplies: [
-        `${place}? Siap! Mas Dodo buatkan tiket jalur khusus ekspres!`,
-        `Oke ke ${place}! Pegangan yang erat ya, jalurnya agak belok-belok!`
-      ],
+      
+    ],
       rejectReplies: [
-        `${place}? Tiketnya sih ada, tapi relnya belum sampai sana, Pak!`,
-        `Waduh ke ${place} belum buka rute nih! Sabar tunggu stasiun naik level ya!`
-      ]
+      
+    ]
     },
     isCustom: true,
     customPlace: place
@@ -470,26 +455,21 @@ export function generateKeeperResponse(dest, decision, stationLevel) {
 
   if (decision === 'ACCEPT') {
     if (stationLevel === 0 && dest.minLevel >= 3) {
-      return `${dest.name}?! Stasiunnya aja masih rumput, tapi oke deh Mas Dodo kasih tiket jalan kaki dulu!`;
+      return 'Wah, jauh banget itu! Stasiunnya aja masih rumput, tapi oke deh Mas Dodo kasih tiket jalan kaki dulu!';
     }
     if (!canServeProperly) {
-      return `Jalur ke ${dest.name} belum resmi sih, tapi demi penonton LIVE, naik transit estafet dulu ya!`;
+      return 'Jalurnya belum resmi sih, tapi demi penonton LIVE, naik transit estafet dulu ya!';
     }
     return pick(dest.acceptReplies);
   }
 
   if (decision === 'REJECT') {
     if (canServeProperly && dest.minLevel <= 1) {
-      return `Maaf ya Kak, ke ${dest.name} lagi istirahat makan siang dulu loketnya!`;
+      return 'Maaf ya Kak, loketnya lagi istirahat makan siang dulu!';
     }
     return pick(dest.rejectReplies);
   }
 
   // MISSION
-  const missionReplies = [
-    `Sebelum ke ${dest.name}, bantu Mas Dodo kerjain Misi Khusus dulu ya! Penonton jadi saksi!`,
-    `Wah tujuan ${dest.name} cocok banget buat Misi Spesial! Selesaikan dan dapatkan bonus cuan!`,
-    `Tiket ${dest.name} ditahan dulu—kita buka Misi Khusus biar LIVE makin seru!`
-  ];
-  return pick(missionReplies);
+  return 'Bantu Mas Dodo kerjain Misi Khusus dulu ya! Penonton jadi saksi!';
 }

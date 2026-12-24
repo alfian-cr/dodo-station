@@ -25,6 +25,25 @@ Di dalam game: ketuk **MULAI JAGA LOKET**, layani penumpang yang datang,
 ketuk bel loket, koin melayang, atau kereta untuk interaksi 3D, kumpulkan
 uang, lalu naikkan level stasiunmu.
 
+## Perubahan v1.2.0 — Suara Host Clone Mas Dodo
+
+Suara host sebelumnya hilang karena setting TTS bawaan mati (`tts: false`)
+dan jalur ElevenLabs/Gemini butuh backend + API key yang tidak ada di APK.
+
+- **100 frasa host direkam clone suara Mas sendiri** (ZONOS3-Mini lokal,
+  EQ jernih + loudnorm -16 LUFS) sebagai file `assets/voice/*.mp3` tertanam
+  di aplikasi — jalan offline: sapaan, balasan terima/tolak tiket semua
+  destinasi, naik level, terima kasih gift, pengumuman, misi, dan jawaban
+  pertanyaan penonton.
+- **Penjawab lokal Bahasa Indonesia** (`src/audio/hostBrain.js`): paham
+  pertanyaan harga tiket, jadwal, gift, level, uang, misi, pujian, sapaan,
+  dan konteks stasiun; jawaban tampil di chat dan disuarakan clone Mas.
+  Kalimat dinamis (nama/nominal) memakai fallback TTS id-ID Android/browser.
+  Gemini tetap opsional hanya dengan API key pengguna sendiri.
+- Setting suara default ON; save lama dimigrasi sekali agar suara kembali.
+- APK v1.2 ditandatangani keystore yang sama dengan v1.1, bisa langsung
+  menimpa instalasi lama tanpa uninstall (save aman).
+
 ## Perubahan versi HDR (v1.1.0)
 
 Pengembangan dari APK awal, fokus tampilan lebih proporsional dan model

@@ -1,6 +1,7 @@
 import { STATION_LEVELS, formatRupiah, parseDestinationFromComment } from './data/gameData.js';
 import { AudioQueueManager } from './audio/audioQueue.js';
 import { GeminiCommentReader } from './audio/geminiCommentReader.js';
+import { answerComment, HOST_PHRASES } from './audio/hostBrain.js';
 import { SoundEngine } from './audio/soundEngine.js';
 import { GameEngine } from './game/GameEngine.js';
 import { LiveSimulator } from './systems/liveSimulator.js';
@@ -193,9 +194,34 @@ function showToast(text, kind = 'info') {
   setTimeout(() => div.remove(), 2650);
 }
 
+let lastHostAnswerAt = 0;
+function hostAnswerComment(user, text, kind) {
+  if (!gameState.settings.voiceEnabled || !(gameState.settings.commentReaderEnabled ?? true)) return;
+  if (kind === 'gift' || audioQueue.getQueueSize() > 2) return;
+  const ans = answerComment({
+    username: user, text,
+    stationLevel: gameState.stationLevel, money: gameState.money
+  });
+  if (!ans) return;
+  const now = Date.now();
+  const cooldown = /\?/.test(text) ? 4000 : 12000;
+  if (now - lastHostAnswerAt < cooldown) return;
+  lastHostAnswerAt = now;
+  // Tampilkan jawaban host di chat (kind dodo agar tidak memicu jawaban lagi)
+  setTimeout(() => {
+    addChatMessage({ user: 'Mas Dodo', text: ans.text, kind: 'dodo' });
+    audioQueue.enqueue({
+      kind: 'host_answer', profile: 'dodo', priority: 65,
+      text: ans.text, segments: ans.segments,
+      onStart: () => engine.startKeeperSpeaking(),
+      onEnd: () => engine.stopKeeperSpeaking()
+    });
+  }, 600);
+}
+
 function addChatMessage({ user, text, kind = 'banter' }) {
-  if (kind !== 'dodo' && user !== 'Pengumuman Stasiun' && text && typeof window.readCommentWithGemini === 'function') {
-    window.readCommentWithGemini(user || 'Penonton', text).catch(() => {});
+  if (kind !== 'dodo' && user !== 'Pengumuman Stasiun' && text) {
+    hostAnswerComment(user || 'Penonton', text, kind);
   }
   const item = document.createElement('div');
   item.className = `chat-item chat-${kind}`;
@@ -282,10 +308,10 @@ function updateLiveStatusUI() {
 
   els.aiCapabilityDesc.textContent = liveState.capabilities.geminiConfigured
     ? 'Gemini API aktif di backend (.env)'
-    : 'Mode humor lokal (isi GEMINI_API_KEY di .env untuk Gemini AI)';
+    : 'Penjawab lokal Bahasa Indonesia aktif (Gemini opsional via API key sendiri)';
   els.voiceCapabilityDesc.textContent = liveState.capabilities.elevenLabsConfigured
     ? 'ElevenLabs suara pria aktif di backend (.env)'
-    : 'Fallback suara lokal (isi ELEVENLABS_API_KEY & VOICE_ID di .env)';
+    : 'Clone suara Mas tertanam di aplikasi (offline), TTS id-ID untuk kalimat dinamis';
 }
 
 function refreshHUD() {
@@ -483,6 +509,12 @@ const wsClient = new LiveWsClient({
         giftBannerTimer = setTimeout(() => {
           els.giftBanner.classList.add('hidden');
         }, 4200);
+        audioQueue.enqueue({
+          kind: 'gift_thanks', profile: 'dodo', priority: 80,
+          text: HOST_PHRASES.gift_thanks, voiceId: 'gift_thanks',
+          onStart: () => engine.startKeeperSpeaking(),
+          onEnd: () => engine.stopKeeperSpeaking()
+        });
         break;
       }
 
@@ -737,6 +769,13 @@ els.btnStartGame.addEventListener('click', () => {
     text: 'Siaran dimulai! Hubungkan username TikTok di menu LIVE atau mainkan mode simulasi!',
     kind: 'dodo'
   });
+  addChatMessage({ user: 'Mas Dodo', text: HOST_PHRASES.greeting_start, kind: 'dodo' });
+  audioQueue.enqueue({
+    kind: 'greeting', profile: 'dodo', priority: 90,
+    text: HOST_PHRASES.greeting_start, voiceId: 'greeting_start',
+    onStart: () => engine.startKeeperSpeaking(),
+    onEnd: () => engine.stopKeeperSpeaking()
+  });
 
   // Suasana stasiun ramai berkala (ringan & hemat baterai untuk Android)
   setInterval(() => {
@@ -749,23 +788,11 @@ els.btnStartGame.addEventListener('click', () => {
   setInterval(() => {
     if (document.hidden || !gameState.settings.stationAtmosphere || !gameState.settings.voiceEnabled) return;
     if (audioQueue.getQueueSize() > 0) return;
-    const lvlName = (STATION_LEVELS[gameState.stationLevel] || STATION_LEVELS[0]).name;
-    const announcements = [
-      `Perhatian penumpang, Stasiun Dodo ${lvlName} sedang melayani antrean tiket. Silakan ketik tujuanmu di kolom komentar!`,
-      'Informasi peron: kereta api ekspres siap berangkat, harap antre dengan tertib di depan loket Mas Dodo.'
-    ];
-    const msg = announcements[Math.floor(Math.random() * announcements.length)];
-    if (liveState.wsConnected && gameState.settings.narratorMode !== 'browser_female') {
-      wsClient.requestAnnouncement(msg);
-    } else {
-      audioQueue.enqueue({
-        kind: 'announcement',
-        profile: 'announcer',
-        priority: 30,
-        preChime: true,
-        text: msg
-      });
-    }
+    const vid = Math.random() < 0.5 ? 'ann_1' : 'ann_2';
+    audioQueue.enqueue({
+      kind: 'announcement', profile: 'announcer', priority: 30,
+      preChime: true, text: HOST_PHRASES[vid], voiceId: vid
+    });
   }, 55000);
 
   let lastTick = performance.now();
@@ -917,19 +944,10 @@ els.selectCommentPriority.addEventListener('change', (e) => {
 
 els.btnTestAnnouncement.addEventListener('click', () => {
   sound.unlock();
-  const lvlName = (STATION_LEVELS[gameState.stationLevel] || STATION_LEVELS[0]).name;
-  const text = `Perhatian seluruh penumpang di ${lvlName}, loket Mas Dodo sedang buka! Ayo sebutkan tujuan perjalananmu!`;
-  if (liveState.wsConnected && gameState.settings.narratorMode !== 'browser_female') {
-    wsClient.requestAnnouncement(text);
-  } else {
-    audioQueue.enqueue({
-      kind: 'announcement',
-      profile: 'announcer',
-      priority: 85,
-      preChime: true,
-      text
-    });
-  }
+  audioQueue.enqueue({
+    kind: 'announcement', profile: 'announcer', priority: 85,
+    preChime: true, text: HOST_PHRASES.ann_test, voiceId: 'ann_test'
+  });
   showToast('📢 Pengumuman stasiun dimasukkan ke antrean suara', 'info');
 });
 

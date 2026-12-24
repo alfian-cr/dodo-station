@@ -218,10 +218,17 @@ export class GameEngine {
       const jokes = [
         'Halo penonton! Jangan lupa tap-tap layar biar stasiun makin rame!',
         'Mas Dodo siap melayani dari tanah kosong sampai luar angkasa!',
-        'Ada yang mau ke Turki? Tunggu Level 6 ya ges ya!'
+        'Ada yang mau ke Turki? Tunggu stasiun naik level ya, ges ya!'
       ];
-      const msg = jokes[Math.floor(Math.random() * jokes.length)];
+      const ji = Math.floor(Math.random() * jokes.length);
+      const msg = jokes[ji];
       this.onUIEvent('keeperSpeak', { text: msg, tag: 'Sapaan', tagClass: 'tag-mission' });
+      this.audioQueue?.enqueue({
+        kind: 'joke', profile: 'dodo', priority: 70,
+        text: msg, voiceId: `joke_${ji + 1}`,
+        onStart: () => this.startKeeperSpeaking(),
+        onEnd: () => this.stopKeeperSpeaking()
+      });
     } else if (type === 'train') {
       this.sound.playTrainHorn();
       this.particles.burst(this.train.group.position.x + 6, 2.5, -5.8, 0xe2e8f0, 12, 3.0);
@@ -895,6 +902,13 @@ export class GameEngine {
     this.state.activeMissions.splice(idx, 1);
 
     this.sound.playUpgradeFanfare();
+    this.audioQueue?.enqueue({
+      kind: 'mission_claim', profile: 'dodo', priority: 78,
+      text: 'Misi selesai! Hadiahnya sudah masuk, terima kasih sudah membantu Mas Dodo!',
+      voiceId: 'mission_claim',
+      onStart: () => this.startKeeperSpeaking(),
+      onEnd: () => this.stopKeeperSpeaking()
+    });
     this.particles.burst(0, 2, 0, 0xa855f7, 20, 5);
     this.onUIEvent('toast', { text: `🏆 Misi "${m.title}" diklaim! +${formatRupiah(m.reward)}`, kind: 'money' });
 
@@ -914,6 +928,13 @@ export class GameEngine {
     const cfg = STATION_LEVELS[nextLvl];
     if (this.state.money < cfg.cost) {
       this.sound.playReject();
+      this.audioQueue?.enqueue({
+        kind: 'upgrade_kurang', profile: 'dodo', priority: 72,
+        text: 'Uangnya belum cukup, Kak. Kumpulkan dulu dari tiket dan gift penonton ya!',
+        voiceId: 'upgrade_kurang',
+        onStart: () => this.startKeeperSpeaking(),
+        onEnd: () => this.stopKeeperSpeaking()
+      });
       this.onUIEvent('toast', { text: `Uang belum cukup! Butuh ${formatRupiah(cfg.cost)}`, kind: 'warn' });
       return false;
     }
@@ -962,6 +983,13 @@ export class GameEngine {
       this.onUIEvent('toast', { text: '🚂 Klakson Kereta Berbunyi!', kind: 'info' });
     } else {
       this.sound.playBell();
+      this.audioQueue?.enqueue({
+        kind: 'bell', profile: 'dodo', priority: 55,
+        text: 'Ding ding! Loket dibuka, ayo siapa berikutnya yang mau beli tiket?',
+        voiceId: 'bell_sapa',
+        onStart: () => this.startKeeperSpeaking(),
+        onEnd: () => this.stopKeeperSpeaking()
+      });
       this.keeper.state = 'wave';
       this.keeperActionTimer = 0.9;
       this.onUIEvent('toast', { text: '🔔 Ting! Ayo penumpang merapat!', kind: 'info' });

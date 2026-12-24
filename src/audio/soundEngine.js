@@ -5,7 +5,12 @@
  * - commentator: Narator perempuan bahasa Indonesia
  * - announcer: Pengumuman stasiun formal + chime ding-dong
  * - visitor_male / visitor_female: Variasi suara pengunjung stasiun
+ *
+ * Suara host utama: clone suara Mas sendiri (ZONOS3-Mini) yang sudah
+ * direkam jadi file lokal assets/voice/*.mp3 (voiceManifest.js).
+ * TTS Android/Web Speech id-ID hanya fallback untuk kalimat dinamis.
  */
+import { voiceIdForText, voiceUrl } from './voiceManifest.js';
 
 export class SoundEngine {
   constructor() {
@@ -287,6 +292,45 @@ export class SoundEngine {
     });
   }
 
+  /** Memutar file suara clone Mas lokal. Promise true bila benar terputar. */
+  playVoiceFilePromise(voiceId, onStart = null, onEnd = null) {
+    return new Promise((resolve) => {
+      if (!this.voiceEnabled || !voiceId) { resolve(false); return; }
+      try {
+        if (this.activeVoiceAudio) { this.activeVoiceAudio.pause(); this.activeVoiceAudio = null; }
+        const audio = new Audio(voiceUrl(voiceId));
+        audio.preload = 'auto';
+        audio.volume = Math.max(0.35, this.volume);
+        this.activeVoiceAudio = audio;
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return; settled = true;
+          clearTimeout(guard);
+          if (this.activeVoiceAudio === audio) this.activeVoiceAudio = null;
+          if (onEnd) onEnd();
+          resolve(ok);
+        };
+        const guard = setTimeout(() => finish(true), 20000);
+        audio.addEventListener('play', () => { if (onStart) onStart(); });
+        audio.addEventListener('ended', () => finish(true));
+        audio.addEventListener('error', () => finish(false));
+        audio.play().catch(() => finish(false));
+      } catch { if (onEnd) onEnd(); resolve(false); }
+    });
+  }
+
+  /** Memutar segmen berurutan: {voiceId} clone Mas, {tts} fallback id-ID. */
+  async speakSegmentsPromise(segments, profile = 'dodo', onStart = null, onEnd = null) {
+    if (!this.voiceEnabled || !segments?.length) { if (onEnd) onEnd(); return false; }
+    let any = false;
+    for (const seg of segments) {
+      if (seg.voiceId) any = (await this.playVoiceFilePromise(seg.voiceId, onStart, null)) || any;
+      else if (seg.tts) any = (await this.speakPromise(seg.tts, profile, onStart, null, true)) || any;
+    }
+    if (onEnd) onEnd();
+    return any;
+  }
+
   /**
    * Animasi mulut tanpa suara robot bawaan browser (untuk mode tanpa ElevenLabs & TTS browser OFF).
    */
@@ -321,21 +365,29 @@ export class SoundEngine {
    * Alias kompatibel untuk dialog Indonesia (tanpa suara robot jika ttsEnabled=false).
    */
   speakIndonesian(text, _rate = 1.05, onStart = null, onEnd = null) {
-    if (this.ttsEnabled) {
-      this.speakPromise(text, 'dodo', onStart, onEnd);
-    } else {
-      this.animateLipSyncOnly(text, onStart, onEnd);
-    }
+    // Clone suara Mas selalu didahulukan; TTS hanya fallback kalimat dinamis.
+    this.speakPromise(text, 'dodo', onStart, onEnd);
   }
 
   /**
    * Membacakan teks Bahasa Indonesia sesuai profil suara dan mengembalikan Promise saat selesai.
    */
-  speakPromise(text, profile = 'commentator', onStart = null, onEnd = null) {
+  speakPromise(text, profile = 'commentator', onStart = null, onEnd = null, _fromSegment = false) {
     return new Promise((resolve) => {
-      if (!this.voiceEnabled || !this.ttsEnabled || !text) {
+      if (!this.voiceEnabled || !text) {
         if (onEnd) onEnd();
         resolve(false);
+        return;
+      }
+      // 1) Frasa tetap host -> file clone suara Mas (tidak tergantung toggle TTS)
+      const vid = voiceIdForText(text);
+      if (vid) {
+        this.playVoiceFilePromise(vid, onStart, onEnd).then(resolve);
+        return;
+      }
+      // 2) Kalimat dinamis -> TTS id-ID bila diaktifkan
+      if (!this.ttsEnabled) {
+        this.animateLipSyncOnly(text, onStart, onEnd).then(resolve);
         return;
       }
       const { pitch, rate } = this._getPitchAndRate(profile);
