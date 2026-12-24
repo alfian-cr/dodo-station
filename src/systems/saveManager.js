@@ -1,0 +1,85 @@
+const SAVE_KEY = 'dodo_station_live_save_v1';
+
+export function getDefaultState() {
+  return {
+    money: 0, // Mulai dari Rp 0!
+    stationLevel: 0, // Mulai dari Level 0: Tanah kosong!
+    viewers: 128,
+    likes: 450,
+    stats: {
+      served: 0,
+      accepted: 0,
+      rejected: 0,
+      missionsCompleted: 0
+    },
+    activeMissions: [
+      {
+        uid: 'init_1',
+        id: 'serve_passengers',
+        title: 'Penjaga Ramah',
+        desc: 'Layani 3 penumpang di loket.',
+        type: 'serve',
+        progress: 0,
+        target: 3,
+        reward: 12000
+      }
+    ],
+    settings: {
+      quality: 'medium',
+      sfx: true,
+      tts: false,
+      autoChat: true,
+      tiktokUsername: '',
+      autoMode: true,
+      aiEnabled: true,
+      voiceEnabled: true,
+      commentReaderEnabled: true,
+      narratorMode: 'auto_smart',
+      commentPriority: 'balanced',
+      stationAtmosphere: true,
+      volume: 85,
+      serviceSpeedMs: 2000,
+      giftRatePerDiamond: 100,
+      giftFacilityDiamonds: 30,
+      giftSpecialTrainDiamonds: 100
+    }
+  };
+}
+
+export function loadGameState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return { state: getDefaultState(), hasExistingSave: false };
+    const parsed = JSON.parse(raw);
+    const def = getDefaultState();
+    return {
+      hasExistingSave: true,
+      state: {
+        ...def,
+        ...parsed,
+        stats: { ...def.stats, ...(parsed.stats || {}) },
+        settings: { ...def.settings, ...(parsed.settings || {}) },
+        activeMissions: Array.isArray(parsed.activeMissions) ? parsed.activeMissions : def.activeMissions
+      }
+    };
+  } catch {
+    return { state: getDefaultState(), hasExistingSave: false };
+  }
+}
+
+export function saveGameState(state) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearGameState() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // Abaikan error storage
+  }
+}

@@ -1,0 +1,77 @@
+# DODO STATION: THE LIVE SIMULATOR
+
+Game simulasi stasiun 3D (Three.js) gaya TikTok LIVE. Mulai dari tanah
+kosong level 0 dengan modal Rp 0, layani komentar penumpang unik, ambil
+keputusan lucu, dan bangun stasiun impian sampai era futuristik.
+
+![Screenshot portrait](screenshots/portrait.png)
+![Screenshot landscape](screenshots/landscape.png)
+
+## Cara main
+
+- **Android:** download APK dari halaman
+  [Releases](https://github.com/alfian-cr/dodo-station/releases), lalu install.
+- **Browser:** jalankan server lokal lalu buka alamatnya:
+
+  ```bash
+  npm install
+  npm start
+  ```
+
+  Atau sajikan folder ini dengan static server apa pun, misalnya
+  `python3 -m http.server 8000`, lalu buka `http://localhost:8000`.
+
+Di dalam game: ketuk **MULAI JAGA LOKET**, layani penumpang yang datang,
+ketuk bel loket, koin melayang, atau kereta untuk interaksi 3D, kumpulkan
+uang, lalu naikkan level stasiunmu.
+
+## Perubahan versi HDR (v1.1.0)
+
+Pengembangan dari APK awal, fokus tampilan lebih proporsional dan model
+karakter lebih HDR:
+
+- **Proporsi karakter** diperbaiki: tinggi ±1,74 unit (sebelumnya ±1,94
+  berkepala besar), kepala 0,46, kaki lebih panjang, sol sepatu persis
+  menyentuh tanah, skala masuk akal terhadap loket, papan stasiun, dan kereta.
+- **Kamera adaptif:** FOV portrait 40°, landscape 32°, posisi lebih dekat,
+  target setinggi karakter. Canvas resize menjaga aspect ratio tanpa distorsi.
+- **HUD responsif:** `100dvh`, safe-area atas/bawah, panel chat dibatasi di
+  layar kecil dan landscape pendek, tombol minimal 44px.
+- **Render HDR:** ACES filmic tone mapping, exposure 1,18, output sRGB,
+  antialias, bayangan lembut PCFSoft.
+- **Pencahayaan 3 titik:** matahari hangat, hemisphere langit/rumput,
+  rim light biru, dan fill light hangat supaya wajah tidak gelap.
+- **Detail karakter baru:** hidung, telinga, alis, pipi merona, kerah putih,
+  sabuk + gesper emas, kancing; topi dinas, rambut, hijab, dan kacamata
+  disesuaikan ke kepala baru.
+- **Offline:** Three.js dibundle lokal di `vendor/`, game tidak lagi
+  bergantung CDN. Ukuran APK turun dari 11 MB menjadi 5 MB.
+- Gameplay dan format save tidak diubah.
+
+## Cara build APK (Capacitor)
+
+Sumber web di repo ini adalah isi folder `www`/`public` aplikasi Capacitor.
+
+```bash
+npm install @capacitor/core @capacitor/cli @capacitor/android
+npx cap init "DODO STATION" com.dodostation.game --web-dir=.
+npx cap add android
+npx cap sync android
+npx cap open android
+```
+
+Lalu build APK dari Android Studio (Build > Build APK), atau lewat Gradle:
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+APK hasil ada di `android/app/build/outputs/apk/debug/`.
+
+## Catatan install
+
+APK di Release ditandatangani kunci debug baru, berbeda dari APK lama.
+**Uninstall dulu game lama** sebelum install versi ini, kalau tidak Android
+akan menolak karena tanda tangan berbeda. Data save lama kemungkinan ikut
+hilang saat uninstall.
