@@ -139,12 +139,165 @@ export function buildLivingEnvironment(scene) {
     clouds.push({ group: cloud, speed: 0.45 + (i % 3) * 0.18 });
   }
 
+  // --- Desa lembah Sobuljou (referensi Vinxi): gereja putih menara lancip,
+  // rumah cokelat atap merah, sungai kecil, gunung salju, pagar kayu,
+  // jalan setapak. Low-poly, geometri/material bersama, tanpa bayangan
+  // dinamis (jauh dari kamera) agar ringan di HP kentang.
+  const village = new THREE.Group();
+  const flat = (c, r = 0.9) => new THREE.MeshStandardMaterial({
+    color: c, roughness: r, metalness: 0, flatShading: true, envMapIntensity: 0.5
+  });
+  const rockMat = flat(0x7d8aa5), snowMat = flat(0xffffff, 0.6),
+    slopeMat = flat(0x3fae4a), whiteMat = flat(0xf8fafc, 0.8),
+    brownMat = flat(0x6b4226), roofMat = flat(0xa83c2a, 0.85),
+    darkRoofMat = flat(0x334155, 0.8), woodMat = flat(0x9a6b3f),
+    pathMat = flat(0xe7e5e4, 0.95);
+
+  // Gunung salju jauh (backdrop low-poly)
+  const coneGeo = new THREE.ConeGeometry(1, 1, 7);
+  [[-15, -26, 11, 13.5], [-26, -31, 15, 17], [-2, -35, 18, 20], [16, -30, 14, 16], [32, -25, 11, 13]]
+    .forEach(([x, z, r, h]) => {
+      const m = new THREE.Mesh(coneGeo, rockMat);
+      m.scale.set(r, h, r); m.position.set(x, h / 2 - 0.5, z);
+      const cap = new THREE.Mesh(coneGeo, snowMat);
+      cap.scale.set(r * 0.42, h * 0.4, r * 0.42);
+      cap.position.set(x, h - h * 0.2 - 0.5, z);
+      village.add(m, cap);
+    });
+
+  // Lereng hijau lembah kiri-kanan
+  const slopeGeo = new THREE.SphereGeometry(1, 10, 8);
+  [[-26, -15, 12, 3.6], [24, -17, 11, 3.2], [-17, -27, 14, 4], [17, -28, 13, 3.6]]
+    .forEach(([x, z, r, h]) => {
+      const s = new THREE.Mesh(slopeGeo, slopeMat);
+      s.scale.set(r, h, r * 0.8); s.position.set(x, -h * 0.35, z);
+      village.add(s);
+    });
+
+  // Rumah desa modular: badan + atap limas, material bersama
+  const bodyGeo = new THREE.BoxGeometry(1, 1, 1);
+  const roofGeo = new THREE.ConeGeometry(0.78, 0.55, 4);
+  function house(x, z, w, h, d, body, rot = 0) {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(bodyGeo, body);
+    b.scale.set(w, h, d); b.position.y = h / 2;
+    const r = new THREE.Mesh(roofGeo, roofMat);
+    r.scale.set(w * 1.15, h * 1.15, d * 1.15);
+    r.rotation.y = Math.PI / 4; r.position.y = h + h * 0.3;
+    g.add(b, r); g.position.set(x, 0, z); g.rotation.y = rot;
+    village.add(g);
+  }
+  house(-15, -11.5, 3.2, 2.0, 2.6, brownMat, 0.3);
+  house(-19, -15.5, 3.8, 2.3, 3.0, whiteMat, -0.2);
+  house(14.5, -12.5, 3.4, 2.1, 2.8, brownMat, -0.35);
+  house(19, -16.5, 4.0, 2.4, 3.1, whiteMat, 0.15);
+  house(-12, -19, 3.0, 1.9, 2.5, whiteMat, 0.5);
+  house(11, -20, 3.1, 2.0, 2.6, brownMat, -0.5);
+  house(-22, -9.5, 2.8, 1.8, 2.4, brownMat, 0.7);
+  house(22, -10, 2.9, 1.9, 2.5, whiteMat, -0.6);
+
+  // Gereja putih menara lancip — landmark utama
+  const church = new THREE.Group();
+  const nave = new THREE.Mesh(bodyGeo, whiteMat);
+  nave.scale.set(3.4, 2.6, 5.2); nave.position.y = 1.3;
+  const naveRoof = new THREE.Mesh(roofGeo, darkRoofMat);
+  naveRoof.scale.set(4.4, 3.4, 6.6); naveRoof.rotation.y = Math.PI / 4;
+  naveRoof.position.y = 3.5;
+  const tower = new THREE.Mesh(bodyGeo, whiteMat);
+  tower.scale.set(1.5, 5.6, 1.5); tower.position.set(0, 2.8, 3.1);
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(1.15, 3.6, 4), darkRoofMat);
+  spire.rotation.y = Math.PI / 4; spire.position.set(0, 7.4, 3.1);
+  const crossV = new THREE.Mesh(bodyGeo, darkRoofMat);
+  crossV.scale.set(0.09, 0.85, 0.09); crossV.position.set(0, 9.55, 3.1);
+  const crossH = new THREE.Mesh(bodyGeo, darkRoofMat);
+  crossH.scale.set(0.55, 0.09, 0.09); crossH.position.set(0, 9.6, 3.1);
+  const winMat = flat(0xfbbf24, 0.4);
+  [-1.2, 0, 1.2].forEach((dz) => {
+    const win = new THREE.Mesh(bodyGeo, winMat);
+    win.scale.set(0.06, 1.1, 0.55); win.position.set(1.72, 1.5, dz);
+    church.add(win);
+  });
+  church.add(nave, naveRoof, tower, spire, crossV, crossH);
+  church.position.set(-7, 0, -16.5);
+  church.scale.setScalar(0.8);
+  church.rotation.y = 0.45;
+  village.add(church);
+
+  // Sungai kecil berkelok dari lembah ke dekat stasiun (tekstur mengalir)
+  const riverCanvas = document.createElement('canvas');
+  riverCanvas.width = 64; riverCanvas.height = 64;
+  const rctx = riverCanvas.getContext('2d');
+  rctx.fillStyle = '#38bdf8'; rctx.fillRect(0, 0, 64, 64);
+  rctx.fillStyle = 'rgba(255,255,255,0.55)';
+  rctx.fillRect(0, 8, 64, 5); rctx.fillRect(0, 38, 64, 4);
+  const riverTex = new THREE.CanvasTexture(riverCanvas);
+  riverTex.wrapS = riverTex.wrapT = THREE.RepeatWrapping;
+  riverTex.repeat.set(1, 3);
+  riverTex.colorSpace = THREE.SRGBColorSpace;
+  const riverMat = new THREE.MeshStandardMaterial({
+    map: riverTex, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.9
+  });
+  const riverSegGeo = new THREE.BoxGeometry(1.35, 0.05, 4.6);
+  [[-3.5, -19, 0.25], [-4.6, -14.8, -0.2], [-3.4, -10.6, 0.3], [-4.8, -6.6, -0.35], [-6.4, -3, -0.7]]
+    .forEach(([x, z, rot]) => {
+      const seg = new THREE.Mesh(riverSegGeo, riverMat);
+      seg.position.set(x, 0.04, z); seg.rotation.y = rot;
+      village.add(seg);
+    });
+
+  // Jalan setapak dari plaza menuju desa + pagar kayu di sisinya
+  const pathSegGeo = new THREE.BoxGeometry(1.5, 0.05, 4.4);
+  [[5.5, -4.5, 0.5], [7.6, -8.2, 0.35], [9.2, -12, 0.2]].forEach(([x, z, rot]) => {
+    const p = new THREE.Mesh(pathSegGeo, pathMat);
+    p.position.set(x, 0.03, z); p.rotation.y = rot;
+    village.add(p);
+  });
+  const postGeo = new THREE.BoxGeometry(0.14, 0.85, 0.14);
+  const fencePosts = new THREE.InstancedMesh(postGeo, woodMat, 14);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13;
+    dummy.position.set(6.6 + t * 3.6, 0.42, -3.2 - t * 9.4);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    fencePosts.setMatrixAt(i, dummy.matrix);
+  }
+  village.add(fencePosts);
+  [0.78, 0.42].forEach((y) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 10.4), woodMat);
+    rail.position.set(8.4, y, -7.9);
+    rail.rotation.y = Math.atan2(3.6, 9.4);
+    village.add(rail);
+  });
+
+  // Pohon bulat desa (instancing, satu geometri + satu material)
+  const roundTrees = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1.05, 8, 7), flat(0x22c55e, 0.85), 16);
+  const treeSpots = [
+    [-11, -6], [-15.5, -10], [-8.5, -12.5], [-19, -16], [-12.5, -19],
+    [11.5, -6.5], [15, -11.5], [8.8, -14.5], [19.5, -17], [12.8, -20],
+    [-22, -11], [22.5, -12], [-6, -21], [5.5, -20.5], [-17.5, -20], [17, -21]
+  ];
+  treeSpots.forEach(([x, z], i) => {
+    const s = 0.9 + (i % 4) * 0.22;
+    dummy.position.set(x, 1.5 * s, z);
+    dummy.scale.set(s, s * 1.15, s);
+    dummy.rotation.set(0, i * 0.7, 0);
+    dummy.updateMatrix();
+    roundTrees.setMatrixAt(i, dummy.matrix);
+  });
+  dummy.scale.set(1, 1, 1);
+  village.add(roundTrees);
+
+  envGroup.add(village);
+
   scene.add(envGroup);
 
   return {
     envGroup,
     plaza,
     update(elapsed, dt) {
+      riverTex.offset.y -= dt * 0.55; // air sungai mengalir
       for (const t of trees) {
         t.group.rotation.z = Math.sin(elapsed * 1.3 + t.phase) * 0.035;
       }

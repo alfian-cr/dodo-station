@@ -8,6 +8,20 @@ keputusan lucu, dan bangun stasiun impian sampai era futuristik.
 ![Screenshot landscape](screenshots/landscape.png)
 
 
+## Perubahan v1.3.1 — Badge LIVE + Desa Lembah Sobuljou
+
+- **Badge HUD menjadi "LIVE" saja** dengan titik merah berdenyut (sebelumnya
+  "Mas Dodo LIVE"), sesuai komentar pengguna pada screenshot v1.3.
+- **Lingkungan desa lembah** dari referensi Vinxi: gereja putih menara
+  lancip sebagai landmark, rumah cokelat/putih beratap merah, sungai kecil
+  mengalir, gunung bersalju, lereng hijau, pagar kayu, jalan setapak, dan
+  pohon bulat. Adaptasi ringan HP kentang: low-poly flat-shading, geometri
+  dan material bersama, instancing untuk pagar/pohon, tanpa bayangan
+  dinamis di desa (jauh dari kamera).
+- Karakter Amel, nama SOBULJOU, combo, suara host, dan save lama tidak
+  berubah. APK versionCode 4 / versionName 1.3.1, package dan keystore sama,
+  menimpa v1.3/v1.2 tanpa uninstall.
+
 ## Perubahan v1.3.0 — Amel Jaga Loket Sobuljou
 
 - **Karakter utama memakai avatar Amel**: model 3D low-poly dari primitif
