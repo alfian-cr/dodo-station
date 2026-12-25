@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<meta name="theme-color" content="#14532d"/>
+<title>YONO BAKUL SATE — Simulator Gerobak Yono</title>
+<link rel="stylesheet" href="./styles.css"/>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<div id="hud" class="hidden">
+  <header id="topbar">
+    <div class="pill" id="pill-money">💰 Rp0</div>
+    <div class="pill" id="pill-level">⭐ Lv.1</div>
+    <div class="pill" id="pill-target">🎯 0/8</div>
+    <div class="pill" id="pill-stock">🥩 Stok 30</div>
+    <div class="pill" id="pill-clock">☀️ Siang</div>
+    <button class="pill btn" id="btn-shop">🛒 Upgrade</button>
+  </header>
+  <div id="toast"></div>
+  <div id="customers"></div>
+  <div id="bottom">
+    <div id="plate-bar">
+      <span id="plate-label">🍽️ Piring: 0 tusuk</span>
+      <button class="bumbu active" data-bumbu="kecap">🟤 Kecap</button>
+      <button class="bumbu" data-bumbu="pedas">🌶️ Pedas</button>
+      <button class="bumbu" data-bumbu="kacang">🥜 Kacang</button>
+    </div>
+    <div id="grill"></div>
+    <p id="hint">Ketuk panggangan kosong buat taruh sate. Angkat pas emas ✨, jangan sampai gosong!</p>
+  </div>
+</div>
+
+<div id="start-overlay">
+  <div class="card">
+    <div class="badge">🍢 SIMULATOR • BUKAN LIVE</div>
+    <h1>YONO<br/>BAKUL SATE</h1>
+    <p class="sub">Gerobak sate <strong>Yono</strong> di kampung Sobuljou</p>
+    <p>Orang-orang kampung datang pesan sate. Panggang cepat, beri bumbu yang pas, sajikan sebelum mereka pergi. Kumpulkan uang, upgrade gerobak Yono!</p>
+    <div id="continue-info" class="hidden"></div>
+    <button id="btn-start">▶ MULAI JUALAN</button>
+    <p class="hint2">Ketuk slot panggangan → sate mentah masuk. Ketuk lagi pas emas buat angkat ke piring. Ketuk pelanggan buat sajikan.</p>
+  </div>
+</div>
+
+<div id="shop" class="hidden">
+  <div class="card">
+    <h2>🛒 Upgrade Gerobak Yono</h2>
+    <div id="shop-list"></div>
+    <button id="btn-close-shop">Tutup</button>
+  </div>
+</div>
+
+<div id="levelup" class="hidden">
+  <div class="card">
+    <h2 id="levelup-title">⭐ Level Naik!</h2>
+    <p id="levelup-text"></p>
+    <button id="btn-levelup-ok">Lanjut Jualan 🍢</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
