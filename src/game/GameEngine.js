@@ -405,26 +405,82 @@ export class GameEngine {
     const tiang = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 8),
       new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.7 }));
     tiang.position.y = 1.0;
-    const papan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.6 }));
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = 256; signCanvas.height = 96;
+    const sc = signCanvas.getContext('2d');
+    sc.fillStyle = '#0369a1'; sc.fillRect(0, 0, 256, 96);
+    sc.strokeStyle = '#fef08a'; sc.lineWidth = 6; sc.strokeRect(4, 4, 248, 88);
+    sc.fillStyle = '#ffffff'; sc.font = 'bold 28px sans-serif'; sc.textAlign = 'center';
+    sc.fillText('PANGKALAN', 128, 40);
+    sc.fillStyle = '#fde047'; sc.font = 'bold 26px sans-serif';
+    sc.fillText('ANGKOT', 128, 74);
+    const papan = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 0.06),
+      new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(signCanvas), roughness: 0.55 }));
     papan.position.y = 1.95; papan.castShadow = true;
     g.add(tiang, papan);
+
     const angkot = new THREE.Group();
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.35 });
     const badan = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.05, 1.25),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.55 }));
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.1 }));
     badan.position.y = 0.85; badan.castShadow = true;
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.14, 1.27),
+      new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.5 }));
+    strip.position.y = 0.92;
     const atap = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.55, 1.15),
-      new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.6 }));
+      new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.55 }));
     atap.position.y = 1.62;
     const kaca = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.34, 1.17),
-      new THREE.MeshStandardMaterial({ color: 0x164e63, roughness: 0.25, metalness: 0.3 }));
+      new THREE.MeshStandardMaterial({ color: 0x0f3b4c, roughness: 0.15, metalness: 0.45 }));
     kaca.position.y = 1.5;
-    angkot.add(badan, atap, kaca);
+    // Bemper depan & belakang
+    [-1.33, 1.33].forEach((bx) => {
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 1.28), darkMat);
+      bumper.position.set(bx, 0.42, 0);
+      angkot.add(bumper);
+    });
+    // Lampu depan (kuning hangat) & lampu belakang (merah)
+    const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde047, emissiveIntensity: 0.8, roughness: 0.2 });
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.55, roughness: 0.3 });
+    [-0.42, 0.42].forEach((lz) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.22), headMat);
+      hl.position.set(1.31, 0.72, lz);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.16), tailMat);
+      tl.position.set(-1.31, 0.72, lz);
+      angkot.add(hl, tl);
+    });
+    // Spion kiri & kanan
+    [-0.7, 0.7].forEach((sz) => {
+      const spion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.1), darkMat);
+      spion.position.set(0.96, 1.38, sz);
+      angkot.add(spion);
+    });
+    // Pelat nomor depan & belakang (Indonesia)
+    const plateCanvas = document.createElement('canvas');
+    plateCanvas.width = 128; plateCanvas.height = 48;
+    const pc = plateCanvas.getContext('2d');
+    pc.fillStyle = '#0f172a'; pc.fillRect(0, 0, 128, 48);
+    pc.strokeStyle = '#ffffff'; pc.lineWidth = 3; pc.strokeRect(2, 2, 124, 44);
+    pc.fillStyle = '#ffffff'; pc.font = 'bold 20px monospace'; pc.textAlign = 'center';
+    pc.fillText('D 1234 SB', 64, 31);
+    const plateMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(plateCanvas), roughness: 0.4 });
+    [1.38, -1.38].forEach((px, i) => {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.15, 0.42), plateMat);
+      plate.position.set(px, 0.54, 0);
+      if (i === 1) plate.rotation.y = Math.PI;
+      angkot.add(plate);
+    });
+    angkot.add(badan, strip, atap, kaca);
+    // Roda menapak di y=0 + velg perak
+    const rimGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.2, 10);
     [[-0.85, 0.55], [0.85, 0.55], [-0.85, -0.55], [0.85, -0.55]].forEach(([x, z]) => {
       const roda = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 14),
         new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.9 }));
-      roda.rotation.x = Math.PI / 2; roda.position.set(x, 0.3, z);
-      angkot.add(roda);
+      roda.rotation.x = Math.PI / 2; roda.position.set(x, 0.3, z); roda.castShadow = true;
+      const velg = new THREE.Mesh(rimGeo, metalMat);
+      velg.rotation.x = Math.PI / 2; velg.position.set(x, 0.3, z);
+      angkot.add(roda, velg);
     });
     angkot.position.set(-1.6, 0, -0.4); angkot.rotation.y = 0.25;
     g.add(angkot);

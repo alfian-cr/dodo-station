@@ -441,9 +441,11 @@ function buildTicketOffice(level, group) {
   add(box(0.52, 0.62, 0.08, mat(0x7c2d12, 0.8)), 0, 0.9, -0.86);
   [-0.2, 0.2].forEach((x) => add(box(0.07, 0.52, 0.07, woodMat), x, 0.26, -0.62));
 
-  // Atap ruangan + fascia papan LOKET + lampu plafon dalam
+  // Atap ruangan + genteng + talang + fascia papan LOKET + lampu plafon dalam
   const roof = add(box(3.85, 0.16, 2.6, roofMat), 0, 2.85, -0.34);
   roof.castShadow = false; // jangan gelapkan interior loket
+  add(box(4.02, 0.14, 2.74, roofMat), 0, 2.98, -0.34); // lapisan genteng atas
+  add(box(4.04, 0.08, 0.12, mat(0x94a3b8, 0.35, 0.78)), 0, 2.8, 1.02); // talang depan
   add(box(3.85, 0.12, 0.14, trimMat), 0, 2.74, 0.98);
   const sign = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.58, 0.09),
     new THREE.MeshStandardMaterial({
@@ -605,16 +607,16 @@ export function buildStationForLevel(level, envRef) {
       group.add(sleeper);
     }
 
-    // Sepasang rel baja / rel neon maglev
+    // Sepasang rel baja mengkilap / rel neon maglev
     const railMat =
       level >= 7
-        ? mat(0x38bdf8, 0.2, 0.9, 0x0ea5e9, 0.7)
-        : mat(0xcbd5e1, 0.3, 0.88);
-    const railGeo = new THREE.BoxGeometry(72, 0.12, 0.12);
+        ? mat(0x38bdf8, 0.16, 0.94, 0x0ea5e9, 0.75)
+        : mat(0xdbe4ee, 0.16, 0.96);
+    const railGeo = new THREE.BoxGeometry(72, 0.14, 0.13);
     const railFront = new THREE.Mesh(railGeo, railMat);
-    railFront.position.set(0, 0.24, -5.25);
+    railFront.position.set(0, 0.25, -5.25);
     const railBack = new THREE.Mesh(railGeo, railMat);
-    railBack.position.set(0, 0.24, -6.35);
+    railBack.position.set(0, 0.25, -6.35);
     group.add(railFront, railBack);
 
     // Tiang sinyal kereta api
@@ -932,6 +934,23 @@ export class TrainController {
           return leaf;
         });
         this.doors.push({ id: carIdx * 2 + doorIdx, carX: cx, doorX: cx + dx, leaves, open: 0 });
+      });
+      // Bogie + roda baja menapak di atas rel (y=0.32 lokal ~ permukaan rel)
+      const bogieMat = mat(0x1e293b, 0.55, 0.72);
+      const wheelMat = mat(0x64748b, 0.28, 0.9);
+      const wheelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.1, 14);
+      [-1.55, 1.55].forEach((bx) => {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 1.28), bogieMat);
+        frame.position.set(bx, 0.38, 0);
+        car.add(frame);
+        [-0.36, 0.36].forEach((wx) => {
+          [-0.56, 0.56].forEach((wz) => {
+            const w = new THREE.Mesh(wheelGeo, wheelMat);
+            w.rotation.x = Math.PI / 2;
+            w.position.set(bx + wx, 0.26, wz);
+            car.add(w);
+          });
+        });
       });
       this.group.add(car);
     });
