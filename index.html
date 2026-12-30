@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>SOBULJOU STATION: THE LIVE SIMULATOR</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container" aria-label="Area Stasiun 3D"></div>
+
+  <!-- Floating Hearts Animation Layer (TikTok LIVE style) -->
+  <div id="hearts-layer" aria-hidden="true"></div>
+
+  <!-- Floating Screen Toasts (Money, Combo, Upgrade) -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Start Splash Overlay (Unlocks Web Audio on Android Chrome) -->
+  <div id="start-overlay" class="overlay-screen">
+    <div class="start-card">
+      <div class="live-pill-big">
+        <span class="dot-pulse"></span> <span id="start-mode-pill">PILIH MODE</span>
+      </div>
+      <h1 class="game-title">SOBULJOU</h1>
+      <p class="game-subtitle">STASIUN KERETA • THE LIVE SIMULATOR</p>
+      <div class="start-info">
+        <p>Mulai dari <strong>Tanah Kosong (Lv.0)</strong> dengan modal <strong>Rp 0</strong>!</p>
+        <p>Layani komentar penumpang unik, beri keputusan lucu, bangun stasiun impian hingga era futuristik!</p>
+      </div>
+      <div id="continue-info" class="continue-badge hidden">
+        Progres tersimpan ditemukan: <strong id="saved-summary">Lv.0 • Rp 0</strong>
+      </div>
+      <div class="mode-picker" role="group" aria-label="Pilih mode permainan">
+        <button id="btn-mode-offline" class="mode-card" type="button" data-mode="offline">
+          <span class="mode-card-icon">🎮</span>
+          <span class="mode-card-title">Main Sendiri</span>
+          <span class="mode-card-desc">Offline • warga kampung datang sendiri, tanpa internet</span>
+        </button>
+        <button id="btn-mode-live" class="mode-card" type="button" data-mode="live">
+          <span class="mode-card-icon">📺</span>
+          <span class="mode-card-title">Mode Live TikTok</span>
+          <span class="mode-card-desc">Komentar, gift &amp; like penonton nyata menggerakkan stasiun</span>
+        </button>
+      </div>
+      <button id="btn-start-game" class="btn-primary-big">
+        ▶ <span id="btn-start-label">MULAI JAGA LOKET</span>
+      </button>
+      <p class="start-hint">Tips: Ketuk bel loket, koin melayang, atau kereta untuk interaksi 3D!</p>
+    </div>
+  </div>
+
+  <!-- Main Game HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button class="streamer-badge" id="btn-live-badge" title="Koneksi TikTok LIVE">
+          <div class="avatar-amel">S</div>
+          <div class="streamer-meta">
+            <div class="streamer-name"><span class="dot-pulse"></span> <span id="mode-label">OFFLINE</span></div>
+            <div class="live-stats">
+              <span class="live-tag" id="top-live-tag"><span class="dot-pulse"></span> SIMULASI</span>
+              <span id="viewer-count">👁️ 128</span>
+              <span id="like-count">❤️ 450</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <div class="top-right">
+        <div class="stat-pill money-pill" id="money-display" title="Uang Virtual">
+          <span class="stat-icon">💰</span>
+          <span id="money-value">Rp 0</span>
+        </div>
+        <button class="stat-pill level-pill" id="btn-top-level" title="Info Level Stasiun">
+          <span class="stat-icon">🚉</span>
+          <span id="level-label">Lv.0 Tanah Kosong</span>
+        </button>
+        <button class="icon-btn" id="btn-audio" aria-label="Suara" title="Suara ON/OFF">🔊</button>
+        <button class="icon-btn" id="btn-settings" aria-label="Pengaturan" title="Pengaturan">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Active Mission Mini Banner & Gift Alert -->
+    <div class="sub-bar">
+      <button id="active-mission-pill" class="mission-mini hidden">
+        <span class="mission-badge-icon">🎯</span>
+        <span id="active-mission-text">Misi: -</span>
+      </button>
+      <div id="train-status-pill" class="train-pill hidden">
+        🚂 <span id="train-status-text">Kereta siap</span>
+      </div>
+      <div id="construction-pill" class="train-pill hidden">
+        🔨 <span id="construction-text">Tukang membangun...</span>
+      </div>
+    </div>
+
+
+    <!-- Statistik live ringkas bisa dilipat: Antre/Dilayani/Bon/Berangkat + progres like -->
+    <div id="live-stats-strip" class="live-stats-strip" aria-label="Statistik live stasiun">
+      <button id="live-stats-toggle" class="live-stats-toggle" type="button"
+        aria-expanded="true" title="Kecilkan statistik">📊</button>
+      <span class="live-stat">🧍 Antre <strong id="stat-antre">0</strong></span>
+      <span class="live-stat">🎫 Dilayani <strong id="stat-dilayani">0</strong></span>
+      <span class="live-stat">🧾 Bon <strong id="stat-bon">0</strong></span>
+      <span class="live-stat">🚂 Berangkat <strong id="stat-berangkat">0</strong></span>
+      <span class="live-stat live-like-progress">❤️ <span id="like-progress-label">0/500</span>
+        <span class="like-progress-bar"><span id="like-progress-fill"></span></span></span>
+    </div>
+
+    <!-- Banner acara: jalur VIP / anti-spam lucu / milestone like -->
+    <div id="event-banner" class="event-banner hidden" aria-live="polite"></div>
+
+    <!-- Panel menu gift ringkas bisa dilipat, nominal tidak digambar -->
+    <aside id="gift-menu" class="gift-menu" aria-label="Menu gift">
+      <button id="gift-menu-toggle" class="gift-menu-toggle" type="button"
+        aria-expanded="true" title="Kecilkan menu gift">🎁 MENU GIFT <span id="gift-menu-icon">➖</span></button>
+      <div id="gift-menu-body" class="gift-menu-body">
+        <div class="gift-menu-row">⚡ Prioritas <span>lompat antrean</span></div>
+        <div class="gift-menu-row">💃 Joget <span>petugas joget</span></div>
+        <div class="gift-menu-row">🪩 Joget Bareng <span>semua joget</span></div>
+        <div class="gift-menu-row">👑 Juragan Stasiun <span>joget + mahkota</span></div>
+        <div class="gift-menu-hint" id="gift-menu-hint">Tiket tetap komentar gratis!</div>
+      </div>
+    </aside>
+
+    <!-- Struk tiket DILAYANI + poin setia, hilang sendiri -->
+    <div id="receipt-card" class="receipt-card hidden" aria-live="polite">
+      <div class="receipt-title">🧾 STRUK SOBULJOU</div>
+      <pre id="receipt-body" class="receipt-body"></pre>
+    </div>
+
+    <!-- v1.7.4 Papan tujuan ringkas + bisa dilipat (keluhan: nutupin layar) -->
+    <aside id="dest-board" class="dest-board" aria-label="Papan tujuan Sobuljou">
+      <button id="dest-board-toggle" class="dest-board-toggle" type="button"
+        aria-expanded="true" aria-controls="dest-board-body" title="Kecilkan papan tujuan">
+        <span id="dest-board-toggle-label">🚂 TUJUAN</span>
+        <span id="dest-board-active-mini" class="dest-board-active-mini"></span>
+        <span id="dest-board-toggle-icon" class="dest-board-toggle-icon">➖ Kecilkan</span>
+      </button>
+      <div id="dest-board-body" class="dest-board-body">
+        <div id="train-full-meter" class="train-full-meter" aria-label="Meteran kereta penuh">
+          <span id="train-full-label">🚂 PENUH 0% 0/8</span>
+          <span class="train-full-bar"><span id="train-full-fill"></span></span>
+        </div>
+        <div id="dest-board-rows"></div>
+        <svg id="dest-map" class="dest-map" viewBox="0 0 100 44" aria-label="Peta mini tujuan"></svg>
+        <div class="dest-board-hint" id="dest-board-hint">Ketik nama tempat di komentar!</div>
+      </div>
+    </aside>
+
+    <!-- v1.8 kartu pos payoff tiap kereta berangkat, hilang sendiri -->
+    <div id="postcard" class="postcard hidden" aria-live="polite">
+      <div class="postcard-title">💌 KARTU POS SOBULJOU</div>
+      <div id="postcard-body" class="postcard-body"></div>
+    </div>
+
+    <!-- Dialogue Stage (Top-Center / Mid) -->
+    <div class="dialogue-stage">
+      <!-- Passenger Bubble -->
+      <div id="passenger-bubble" class="speech-bubble passenger-bubble hidden">
+        <div class="bubble-header">
+          <span id="passenger-handle" class="handle">@penumpang</span>
+          <span id="passenger-tag" class="dest-tag">Tujuan</span>
+        </div>
+        <div id="passenger-text" class="bubble-text">...</div>
+      </div>
+
+      <!-- Inoo Chan Reading Bubble (v1.5.1: Inoo membacakan komentar) -->
+      <div id="inoo-bubble" class="speech-bubble inoo-bubble hidden">
+        <div class="bubble-header">
+          <span class="handle inoo-handle">📖 Inoo Chan membacakan komentar</span>
+          <span class="dest-tag inoo-tag">Kepala Stasiun</span>
+        </div>
+        <div id="inoo-text" class="bubble-text">...</div>
+      </div>
+
+      <!-- Amel Reply Bubble -->
+      <div id="keeper-bubble" class="speech-bubble keeper-bubble hidden">
+        <div class="bubble-header">
+          <span class="handle keeper-handle">🎙️ Amel — Loket Sobuljou</span>
+          <span id="decision-badge" class="decision-tag"></span>
+        </div>
+        <div id="keeper-text" class="bubble-text">...</div>
+      </div>
+    </div>
+
+    <!-- Gift Banner -->
+    <div id="gift-banner" class="gift-banner hidden">
+      <span id="gift-icon" class="gift-emoji">🎁</span>
+      <div class="gift-details">
+        <div id="gift-sender" class="gift-sender">@sultan mengirim Kopi Susu!</div>
+        <div id="gift-reward" class="gift-reward">naik kelas ⭐</div>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Dock -->
+    <div class="bottom-area">
+      <!-- TikTok LIVE Chat Feed -->
+      <div class="chat-panel" id="chat-panel">
+        <button id="btn-toggle-chat" class="btn-toggle-chat" type="button" aria-label="Ciutkan atau buka chat">💬 Chat ▾</button>
+        <div id="chat-feed" class="chat-feed" aria-label="Komentar LIVE"></div>
+        <form id="custom-chat-form" class="custom-chat-form">
+          <input
+            id="custom-chat-input"
+            type="text"
+            maxlength="90"
+            placeholder="Ketik komentar... (cth: Saya mau ke Lembah Awan)"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-send-chat" title="Kirim Komentar">Kirim</button>
+        </form>
+      </div>
+
+      <!-- Decision Buttons & Quick Tools -->
+      <div class="controls-dock">
+        <div id="decision-prompt" class="decision-prompt">
+          <span id="queue-indicator">Menunggu penumpang datang...</span>
+        </div>
+
+        <div class="decision-buttons">
+          <button id="btn-accept" class="btn-decision btn-accept" disabled>
+            <span class="btn-emoji">✅</span>
+            <span class="btn-label">DITERIMA</span>
+            <span id="hint-accept" class="btn-sub">Layani</span>
+          </button>
+          <button id="btn-reject" class="btn-decision btn-reject" disabled>
+            <span class="btn-emoji">❌</span>
+            <span class="btn-label">DITOLAK</span>
+            <span id="hint-reject" class="btn-sub">Tolak Lucu</span>
+          </button>
+          <button id="btn-mission" class="btn-decision btn-mission" disabled>
+            <span class="btn-emoji">⭐</span>
+            <span class="btn-label">MISI KHUSUS</span>
+            <span id="hint-mission" class="btn-sub">Tantangan</span>
+          </button>
+        </div>
+
+        <div class="secondary-actions">
+          <button id="btn-open-build" class="btn-tool">
+            <span>🏗️</span> Bangun
+            <span id="build-badge" class="notif-dot hidden">!</span>
+          </button>
+          <button id="btn-open-missions" class="btn-tool">
+            <span>📋</span> Misi
+            <span id="mission-count-badge" class="count-chip">0</span>
+          </button>
+          <button id="btn-action-horn" class="btn-tool">
+            <span id="action-horn-icon">🔔</span>
+            <span id="action-horn-label">Bel Loket</span>
+          </button>
+          <button id="btn-open-live" class="btn-tool" title="Koneksi TikTok LIVE">
+            <span>📡</span> LIVE
+            <span id="live-mini-dot" class="live-dot-off"></span>
+          </button>
+          <button id="btn-reset-cam" class="btn-tool" title="Reset Kamera">
+            <span>🎥</span> Kamera
+          </button>
+          <button id="btn-gorengan" class="btn-tool" title="Istirahat Gorengan Pegawai">
+            <span>🍤</span> Gorengan
+          </button>
+          <button id="btn-open-tugas" class="btn-tool" title="Papan Tugas Pegawai">
+            <span>🧑‍✈️</span> Tugas
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Bangun Stasiun (Level 0 - 7) -->
+  <div id="build-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="build-modal-title">
+    <div class="modal-backdrop" data-close="build-modal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="build-modal-title">🏗️ Pembangunan Stasiun</h2>
+        <button class="modal-close" data-close="build-modal">✕</button>
+      </div>
+      <div class="modal-balance">
+        Saldo Virtual: <strong id="modal-money">Rp 0</strong> • Level Saat Ini: <strong id="modal-level">Lv.0</strong>
+      </div>
+      <div id="build-list" class="modal-body build-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Misi Khusus -->
+  <div id="missions-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="missions-modal-title">
+    <div class="modal-backdrop" data-close="missions-modal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="missions-modal-title">📋 Daftar Misi Penumpang</h2>
+        <button class="modal-close" data-close="missions-modal">✕</button>
+      </div>
+      <div class="modal-balance">
+        Pilih <strong>MISI KHUSUS</strong> saat penumpang datang untuk menambah misi atau selesaikan misi aktif!
+      </div>
+      <div id="missions-list" class="modal-body missions-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Papan Tugas Pegawai (v1.7) -->
+  <div id="tugas-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tugas-modal-title">
+    <div class="modal-backdrop" data-close="tugas-modal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="tugas-modal-title">🧑‍✈️ Papan Tugas Pegawai</h2>
+        <button class="modal-close" data-close="tugas-modal">✕</button>
+      </div>
+      <div class="modal-balance" id="tugas-status">Semua pegawai siap bertugas.</div>
+      <div class="modal-body build-list">
+        <div class="build-card"><div class="build-card-top"><div class="build-title">🎙️ Amel — Penjaga Loket</div><span class="build-badge done">LOKET</span></div><div class="build-desc">Melayani tiket dari dalam loket dan menjawab komentar singkat bersuara.</div></div>
+        <div class="build-card"><div class="build-card-top"><div class="build-title">📖 Inoo Chan — Kepala Stasiun</div><span class="build-badge done">KOMENTAR</span></div><div class="build-desc">Membacakan komentar penonton, cap jadwal, dan tiup peluit keberangkatan.</div></div>
+        <div class="build-card"><div class="build-card-top"><div class="build-title">🚦 Shin — Petugas Sinyal</div><span class="build-badge done">PERON</span></div><div class="build-desc">Jaga sinyal dan keamanan peron, angkat bendera hijau saat kereta siap.</div></div>
+        <div class="build-card"><div class="build-card-top"><div class="build-title">ℹ️ Wulan — Petugas Informasi</div><span class="build-badge done">INFO</span></div><div class="build-desc">Menunjuk papan tujuan dan membantu penumpang memilih rute.</div></div>
+        <div class="build-card"><div class="build-card-top"><div class="build-title">🍤 Istirahat Gorengan</div><span class="build-badge next">SANTAI</span></div><div class="build-desc">Tekan tombol Gorengan: semua pegawai bersantai makan gorengan bersama, Amel melambai dari loket.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pengaturan & Statistik -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-backdrop" data-close="settings-modal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-modal-title">⚙️ Pengaturan & Statistik</h2>
+        <button class="modal-close" data-close="settings-modal">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-box-val" id="stat-served">0</div>
+            <div class="stat-box-lbl">Total Dilayani</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val" id="stat-accepted">0</div>
+            <div class="stat-box-lbl">Diterima</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val" id="stat-rejected">0</div>
+            <div class="stat-box-lbl">Ditolak</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-val" id="stat-missions">0</div>
+            <div class="stat-box-lbl">Misi Selesai</div>
+          </div>
+        </div>
+
+        <!-- Ganti mode tanpa restart -->
+        <div class="live-connect-box" id="mode-switch-box">
+          <div class="live-box-head"><span>🎮 MODE PERMAINAN</span></div>
+          <div class="mode-switch-row">
+            <button id="btn-mode-offline-settings" class="btn-mode-switch" type="button" data-mode="offline">🎮 Main Sendiri (Offline)</button>
+            <button id="btn-mode-live-settings" class="btn-mode-switch" type="button" data-mode="live">📺 Mode Live TikTok</button>
+          </div>
+          <div class="live-status-detail" id="mode-switch-hint">Offline: warga kampung simulasi, tanpa internet. Live: penonton TikTok nyata.</div>
+        </div>
+
+        <!-- Koneksi TikTok LIVE -->
+        <div class="live-connect-box" id="live-connect-box">
+          <div class="live-box-head">
+            <span>📡 KONEKSI TIKTOK LIVE</span>
+            <span id="ws-bridge-badge" class="ws-badge">WS: Terputus</span>
+          </div>
+
+          <label class="field-label" for="input-tiktok-username">USERNAME TIKTOK:</label>
+          <div class="username-row">
+            <input
+              id="input-tiktok-username"
+              type="text"
+              class="text-input"
+              placeholder="@namapengguna"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="live-btn-row">
+            <button id="btn-connect-live" class="btn-live-connect">▶ HUBUNGKAN LIVE</button>
+            <button id="btn-disconnect-live" class="btn-live-disconnect" disabled>■ PUTUSKAN LIVE</button>
+          </div>
+
+          <details class="server-advanced">
+            <summary>Pengaturan lanjutan: alamat server (opsional)</summary>
+          <label class="field-label" for="input-server-url">ALAMAT SERVER LIVE:</label>
+          <div class="username-row">
+            <input
+              id="input-server-url"
+              type="text"
+              class="text-input"
+              placeholder="wss://sobuljou-webhook.garaboxker.workers.dev/ws"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+          </div>
+          <div class="live-btn-row">
+            <button id="btn-save-server" class="btn-live-connect">💾 SIMPAN &amp; HUBUNGKAN</button>
+            <button id="btn-local-server" class="btn-live-disconnect">🏠 PAKAI LOKAL</button>
+          </div>
+          <div class="live-status-detail" id="server-url-hint">Sudah terisi otomatis: webhook TikFinity SOBULJOU, live dari HP tanpa PC.</div>
+
+          </details>
+
+          <div class="live-status-panel">
+            <div class="live-status-row">
+              <span>STATUS:</span>
+              <span id="live-status-badge" class="status-pill status-disconnected">DISCONNECTED</span>
+            </div>
+            <div id="live-status-detail" class="live-status-detail">Masukkan username TikTok lalu tekan Hubungkan LIVE.</div>
+            <div class="live-metrics-grid">
+              <div class="live-metric">
+                <strong id="live-metric-viewers">0</strong>
+                <span>Penonton LIVE</span>
+              </div>
+              <div class="live-metric">
+                <strong id="live-metric-comments">0</strong>
+                <span>Komentar Masuk</span>
+              </div>
+              <div class="live-metric">
+                <strong id="live-metric-gifts">0</strong>
+                <span>Gift Masuk</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pengaturan Auto Gameplay, AI & Suara -->
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">AUTO MODE (Layanan Otomatis)</div>
+            <div class="setting-desc">Komentar langsung memanggil penumpang, suara & putuskan tiket otomatis</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-automode" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">PENJAWAB AMEL (LOKAL)</div>
+            <div class="setting-desc" id="ai-capability-desc">Jawaban singkat Amel Bahasa Indonesia, tanpa API</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-ai" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">VOICE (Suara Amel)</div>
+            <div class="setting-desc" id="voice-capability-desc">Suara Amel file lokal + Inoo membacakan komentar, TTS id-ID cadangan</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-voice" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">PEMBACA KOMENTAR LIVE</div>
+            <div class="setting-desc">Bacakan komentar &amp; sambut penonton di antrean audio</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-comment-reader" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">SUASANA STASIUN RAMAI</div>
+            <div class="setting-desc">Efek keramaian peron &amp; pengumuman kereta berkala</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-station-atmosphere" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Pengumuman Stasiun Interaktif</div>
+            <div class="setting-desc">Uji chime &amp; antrean suara pengumuman formal</div>
+          </div>
+          <button id="btn-test-announcement" class="btn-secondary">📢 Pengumuman</button>
+        </div>
+
+        <div class="setting-row setting-slider-row">
+          <div class="slider-header">
+            <div class="setting-title">VOLUME SUARA</div>
+            <span id="val-volume" class="slider-val">85%</span>
+          </div>
+          <input id="slider-volume" type="range" min="0" max="100" value="85" class="range-input" />
+        </div>
+
+        <div class="setting-row setting-slider-row">
+          <div class="slider-header">
+            <div class="setting-title">KECEPATAN PELAYANAN</div>
+            <span id="val-speed" class="slider-val">2.0 dtk</span>
+          </div>
+          <input id="slider-speed" type="range" min="8" max="50" value="20" class="range-input" />
+        </div>
+
+        <!-- Pengaturan Gift TikTok Dinamis -->
+        <div class="live-connect-box">
+          <div class="live-box-head">
+            <span>🎁 PENGATURAN GIFT TIKTOK</span>
+          </div>
+          <div class="gift-config-grid">
+            <label class="gift-field">
+              <span>Bonus per 1 Koin/Diamond (Rp)</span>
+              <input id="input-gift-rate" type="number" min="1" max="100000" value="100" class="text-input" />
+            </label>
+            <label class="gift-field">
+              <span>Minimal Diamond: Bangun Fasilitas</span>
+              <input id="input-gift-facility" type="number" min="1" max="50000" value="30" class="text-input" />
+            </label>
+            <label class="gift-field">
+              <span>Minimal Diamond: Kereta Spesial</span>
+              <input id="input-gift-train" type="number" min="1" max="100000" value="100" class="text-input" />
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Kualitas Grafis 3D (Android)</div>
+            <div class="setting-desc">Pilih "Hemat" jika HP terasa hangat/lag</div>
+          </div>
+          <select id="select-quality" class="setting-select">
+            <option value="low">Hemat (Ringan)</option>
+            <option value="medium" selected>Seimbang (Rekomendasi)</option>
+            <option value="high">Sinematik (Tinggi)</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Efek Suara & Musik Bel</div>
+            <div class="setting-desc">Audio prosedural Web Audio API</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-sfx" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Komentar Simulasi Otomatis</div>
+            <div class="setting-desc">Penonton virtual mengirim chat secara berkala</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-autochat" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row" style="display:block">
+          <div class="setting-title">🏡 Warga Sobuljou (<span id="residents-count">0</span>/100)</div>
+          <div class="setting-desc">Penumpang live yang menetap. Pin agar selalu tampil, atau hapus per warga.</div>
+          <div id="residents-list" style="max-height:180px;overflow:auto;margin-top:8px"></div>
+        </div>
+
+        <div class="setting-actions">
+          <button id="btn-save-now" class="btn-secondary">💾 Simpan Manual</button>
+          <button id="btn-reset-residents" class="btn-secondary">🏡 Hapus Warga Sobuljou</button>
+          <button id="btn-reset-save" class="btn-danger">🗑️ Reset ke Tanah Kosong</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

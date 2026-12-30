@@ -1,0 +1,10 @@
+node_modules/
+*.bak
+*.bak2
+*.keystore
+*.apk
+.env
+.DS_Store
+node_modules
+
+*.bak*

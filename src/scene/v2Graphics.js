@@ -1,0 +1,277 @@
+import * as THREE from 'three';
+
+// v2.2.0 Grafik V2 (Blender semi-realistis) diporting teroptimasi ke game.
+// GLB V2 mentah 7,2 MB / 1.145 objek TIDAK dimuat apa adanya: akan
+// menduplikasi kereta+karakter animasi dan berat di HP. Ciri visual V2
+// dibangun ulang prosedural: tekstur PBR canvas bersama (map+bump),
+// instancing untuk scatter (rumput/bunga/daun/batu/marka), sky dome
+// gradien, jalan aspal+marka+zebra, gunung salju berfaset, detail
+// stasiun (jam, lampu, pot, bangku, pagar). Anggaran: 55 draw call
+// tambahan, 0 aset eksternal, 0 tekstur >256px.
+
+function rng(seed) { // deterministik: tata letak sama tiap muat
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+function canvasTex(size, draw, repeat = 1) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function speckle(ctx, size, colors, n, r, rand) {
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = colors[(rand() * colors.length) | 0];
+    ctx.beginPath();
+    ctx.ellipse(rand() * size, rand() * size, r * (0.5 + rand()), r * 0.6, rand() * 3, 0, 7);
+    ctx.fill();
+  }
+}
+
+export function makeV2Textures() {
+  const rand = rng(20261229);
+  const grass = canvasTex(256, (x, s) => {
+    x.fillStyle = '#3f9e4d'; x.fillRect(0, 0, s, s);
+    speckle(x, s, ['#2f7d3a', '#57b25e', '#6fbf5a', '#2a6b33'], 2600, 3, rand);
+    x.strokeStyle = 'rgba(20,80,30,.55)'; x.lineWidth = 1;
+    for (let i = 0; i < 700; i++) { const a = rand() * s, b = rand() * s; x.beginPath(); x.moveTo(a, b); x.lineTo(a + rand() * 4 - 2, b - 4 - rand() * 5); x.stroke(); }
+  }, 26);
+  const asphalt = canvasTex(256, (x, s) => {
+    x.fillStyle = '#3a3f46'; x.fillRect(0, 0, s, s);
+    speckle(x, s, ['#2c3036', '#4a5058', '#565d66', '#24282e'], 3200, 2, rand);
+  }, 10);
+  const paving = canvasTex(256, (x, s) => {
+    x.fillStyle = '#c9c4bb'; x.fillRect(0, 0, s, s);
+    speckle(x, s, ['#b8b2a6', '#d8d3c8', '#a89f92'], 1500, 3, rand);
+    x.strokeStyle = 'rgba(90,84,74,.8)'; x.lineWidth = 3;
+    for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, s); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(s, i * 64); x.stroke(); }
+  }, 8);
+  const ballast = canvasTex(256, (x, s) => {
+    x.fillStyle = '#57534e'; x.fillRect(0, 0, s, s);
+    speckle(x, s, ['#44403c', '#6b6660', '#7d7871', '#33302c'], 900, 7, rand);
+  }, 18);
+  return { grass, asphalt, paving, ballast };
+}
+
+const std = (o) => new THREE.MeshStandardMaterial({ envMapIntensity: 0.65, ...o });
+
+export function buildV2Graphics(scene, env) {
+  const g = new THREE.Group(); g.name = 'v2-graphics';
+  const tex = makeV2Textures();
+  const rand = rng(1129);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+
+  // --- Sky dome gradien (V2: langit sinematik, bukan warna polos) ---
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(85, 24, 12),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { top: { value: new THREE.Color(0x2f7fd0) }, mid: { value: new THREE.Color(0x9fd4f5) }, bot: { value: new THREE.Color(0xeaf6ff) } },
+      vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 bot;' +
+        'void main(){ float h=normalize(vP).y; vec3 c=h>0.25?mix(mid,top,smoothstep(0.25,0.85,h)):mix(bot,mid,smoothstep(-0.1,0.25,h)); gl_FragColor=vec4(c,1.0); }'
+    }));
+  g.add(sky);
+
+  // --- Tekstur PBR ke permukaan lama: tanah, plaza, jalan setapak ---
+  if (env?.envGroup) {
+    env.envGroup.traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry?.parameters || {};
+      if (p.width === 110 && p.height === 110) { // tanah rumput
+        o.material = std({ map: tex.grass, bumpMap: tex.grass, bumpScale: 0.6, roughness: 0.95 });
+      }
+    });
+  }
+  if (env?.plaza) {
+    env.plaza.material = std({ map: tex.paving, bumpMap: tex.paving, bumpScale: 0.35, roughness: 0.88 });
+    env.plaza.userData.v2Paving = true; // warna level tetap diatur buildStationForLevel via material.color (tint)
+  }
+
+  // --- Jalan aspal depan + trotoar + marka + zebra cross (V2 tahap 1) ---
+  const road = new THREE.Mesh(new THREE.BoxGeometry(44, 0.06, 3.4),
+    std({ map: tex.asphalt, bumpMap: tex.asphalt, bumpScale: 0.4, roughness: 0.94 }));
+  road.position.set(0, 0.03, 11.2); road.receiveShadow = true; g.add(road);
+  const walkMat = std({ map: tex.paving, roughness: 0.9 });
+  [-1, 1].forEach((s) => {
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(44, 0.1, 0.7), walkMat);
+    sw.position.set(0, 0.05, 11.2 + s * 2.05); sw.receiveShadow = true; g.add(sw);
+  });
+  const markGeo = new THREE.BoxGeometry(1.1, 0.02, 0.16);
+  const marks = new THREE.InstancedMesh(markGeo, std({ color: 0xf8fafc, roughness: 0.7 }), 34);
+  let mi = 0;
+  for (let x = -21; x <= 21 && mi < 26; x += 1.7) { // garis putus tengah, lewati zebra
+    if (Math.abs(x) < 2.2) continue;
+    dummy.position.set(x, 0.075, 11.2); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix(); marks.setMatrixAt(mi++, dummy.matrix);
+  }
+  for (let i = 0; i < 6 && mi < 34; i++) { // zebra cross di depan walkway
+    dummy.position.set(-1.25 + i * 0.5, 0.075, 11.2); dummy.rotation.set(0, Math.PI / 2, 0);
+    dummy.scale.set(2.6, 1, 2.2); dummy.updateMatrix(); marks.setMatrixAt(mi++, dummy.matrix);
+  }
+  marks.count = mi; g.add(marks);
+  // Tutup got + pembatas jalan (instanced)
+  const drains = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 12),
+    std({ color: 0x4b5563, roughness: 0.55, metalness: 0.6 }), 8);
+  for (let i = 0; i < 8; i++) {
+    dummy.position.set(-17.5 + i * 5, 0.075, 9.85); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix(); drains.setMatrixAt(i, dummy.matrix);
+  }
+  g.add(drains);
+
+  // --- Ballast bertekstur di bawah rel (menimpa strip polos level>=3) ---
+  const ballast = new THREE.Mesh(new THREE.BoxGeometry(72, 0.05, 2.7),
+    std({ map: tex.ballast, bumpMap: tex.ballast, bumpScale: 0.8, roughness: 0.98 }));
+  ballast.position.set(0, 0.13, -5.8); ballast.receiveShadow = true; g.add(ballast);
+
+  // --- Scatter instanced: rumput, bunga, batu (hindari plaza/rel/jalan) ---
+  const clear = (x, z) =>
+    !(Math.abs(x) < 8.6 && z > -4.8 && z < 8.2) &&      // plaza+antre+hukuman
+    !(z > -7.4 && z < -4.4) &&                          // rel/peron
+    !(z > 8.9 && z < 13.6) &&                           // jalan aspal
+    !(Math.abs(x) < 2.1 && z >= 8.2);                   // walkway
+  const scatter = (n, area) => {
+    const pts = [];
+    let guard = n * 30;
+    while (pts.length < n && guard-- > 0) {
+      const x = (rand() * 2 - 1) * area, z = -22 + rand() * 38;
+      if (clear(x, z)) pts.push([x, z]);
+    }
+    return pts;
+  };
+  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 0.42, 5),
+    std({ color: 0xffffff, roughness: 0.9, flatShading: true }), 420);
+  scatter(420, 26).forEach(([x, z], i) => {
+    const s = 0.7 + rand() * 1.1;
+    dummy.position.set(x, 0.2 * s, z); dummy.rotation.set((rand() - 0.5) * 0.35, rand() * 3, (rand() - 0.5) * 0.35);
+    dummy.scale.set(s, s, s); dummy.updateMatrix(); tufts.setMatrixAt(i, dummy.matrix);
+    tufts.setColorAt(i, color.setHSL(0.33 + rand() * 0.05, 0.62, 0.3 + rand() * 0.18));
+  });
+  g.add(tufts);
+  const flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 5),
+    std({ color: 0xffffff, roughness: 0.6, emissive: 0x222222 }), 90);
+  scatter(90, 20).forEach(([x, z], i) => {
+    dummy.position.set(x, 0.3, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(0.8 + rand() * 0.7);
+    dummy.updateMatrix(); flowers.setMatrixAt(i, dummy.matrix);
+    flowers.setColorAt(i, color.set([0xf472b6, 0xfacc15, 0xffffff, 0xfb923c][i % 4]));
+  });
+  g.add(flowers);
+  const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.32, 0),
+    std({ color: 0x8a919c, roughness: 0.95, flatShading: true }), 60);
+  scatter(60, 28).forEach(([x, z], i) => {
+    const s = 0.5 + rand() * 1.6;
+    dummy.position.set(x, 0.14 * s, z); dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    dummy.scale.set(s, s * 0.7, s); dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix);
+  });
+  rocks.castShadow = true; g.add(rocks);
+
+  // --- Pohon V2: batang bercabang + rumpun daun 4 warna (instanced) ---
+  const treeSpots = [[-11, 6.5], [11, 6.5], [-12.5, -8.5], [12.5, -8.5], [-9.5, 14.5], [9.5, 14.5], [-17, 2], [17, 2]];
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.24, 1.9, 7),
+    std({ color: 0x6b4226, roughness: 0.92 }), treeSpots.length * 3);
+  const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.85, 1),
+    std({ color: 0xffffff, roughness: 0.85, flatShading: true }), treeSpots.length * 7);
+  let ti = 0, ci = 0;
+  treeSpots.forEach(([x, z], t) => {
+    dummy.position.set(x, 0.95, z); dummy.rotation.set(0, t, 0); dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix(); trunks.setMatrixAt(ti++, dummy.matrix);
+    [-0.55, 0.55].forEach((tilt) => { // cabang
+      dummy.position.set(x + tilt * 0.7, 2.0, z); dummy.rotation.set(0, t, tilt);
+      dummy.scale.set(0.55, 0.7, 0.55); dummy.updateMatrix(); trunks.setMatrixAt(ti++, dummy.matrix);
+    });
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + t, r = k === 6 ? 0 : 0.85;
+      dummy.position.set(x + Math.cos(a) * r, 2.9 + (k === 6 ? 0.75 : (k % 3) * 0.28), z + Math.sin(a) * r);
+      dummy.rotation.set(rand() * 3, rand() * 3, 0); dummy.scale.setScalar(0.75 + rand() * 0.55);
+      dummy.updateMatrix(); canopy.setMatrixAt(ci, dummy.matrix);
+      canopy.setColorAt(ci++, color.setHSL(0.3 + rand() * 0.07, 0.6, 0.26 + rand() * 0.16));
+    }
+  });
+  trunks.castShadow = canopy.castShadow = true;
+  g.add(trunks, canopy);
+
+  // --- Gunung V2: faset displace + puncak salju + batu lereng ---
+  const rockMat = std({ color: 0x7787a3, roughness: 0.95, flatShading: true });
+  const snowMat = std({ color: 0xffffff, roughness: 0.55, flatShading: true });
+  [[-30, -34, 13, 16], [2, -40, 17, 21], [30, -33, 12, 15]].forEach(([x, z, r, h], mi2) => {
+    const geo = new THREE.ConeGeometry(r, h, 9, 4);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (Math.abs(y) < h / 2 - 0.01) {
+        pos.setX(i, pos.getX(i) * (1 + (rand() - 0.5) * 0.22));
+        pos.setZ(i, pos.getZ(i) * (1 + (rand() - 0.5) * 0.22));
+      }
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, rockMat);
+    m.position.set(x, h / 2 - 0.6, z); m.rotation.y = mi2 * 0.8; g.add(m);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.4, h * 0.38, 9), snowMat);
+    cap.position.set(x, h - h * 0.19 - 0.6, z); cap.rotation.y = mi2 * 0.8; g.add(cap);
+  });
+
+  // --- Detail stasiun V2: jam tiang, lampu plaza, pot bunga, bangku, tong ---
+  const iron = std({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 });
+  const chrome = std({ color: 0xd7dee8, roughness: 0.22, metalness: 0.9 });
+  const clockPost = new THREE.Group(); clockPost.position.set(6.9, 0, 6.4);
+  const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 3.4, 8), iron); cp.position.y = 1.7; cp.castShadow = true;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.14, 20), iron);
+  rim.rotation.x = Math.PI / 2; rim.position.y = 3.55;
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.16, 20), std({ color: 0xffffff, roughness: 0.35 }));
+  face.rotation.x = Math.PI / 2; face.position.y = 3.55;
+  const hourH = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.03), iron);
+  hourH.position.set(0, 3.62, 0.1); hourH.rotation.z = -0.9;
+  const minH = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.38, 0.03), iron);
+  minH.position.set(0.1, 3.6, 0.1); minH.rotation.z = 1.2;
+  clockPost.add(cp, rim, face, hourH, minH); g.add(clockPost);
+
+  const lampGlow = std({ color: 0xfef08a, roughness: 0.25, emissive: 0xfde047, emissiveIntensity: 0.9 });
+  [[-7.4, 7.6], [7.4, 7.6], [-7.4, -1.6], [7.4, -1.6]].forEach(([x, z]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 3.1, 8), iron);
+    post.position.set(x, 1.55, z); post.castShadow = true;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.08), iron);
+    arm.position.set(x + (x < 0 ? 0.3 : -0.3), 3.12, z);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), lampGlow);
+    bulb.position.set(x + (x < 0 ? 0.6 : -0.6), 3.0, z);
+    g.add(post, arm, bulb);
+  });
+  const potMat = std({ color: 0xb45309, roughness: 0.85 });
+  const leafMat = std({ color: 0x22c55e, roughness: 0.85, flatShading: true });
+  [[-3.4, 7.8], [3.4, 7.8], [-6.8, 3.4], [6.8, 3.4]].forEach(([x, z]) => {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.55, 10), potMat);
+    pot.position.set(x, 0.28, z); pot.castShadow = true;
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.48, 1), leafMat);
+    bush.position.set(x, 0.85, z); bush.castShadow = true;
+    g.add(pot, bush);
+  });
+  const benchWood = std({ color: 0x9a6b3f, roughness: 0.8 });
+  [[-6.6, 6.2, 0.5], [6.6, 6.2, -0.5]].forEach(([x, z, rot]) => {
+    const bench = new THREE.Group(); bench.position.set(x, 0, z); bench.rotation.y = rot;
+    [0.45, 0.78].forEach((y) => {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 0.5), benchWood);
+      slat.position.y = y; slat.castShadow = true; bench.add(slat);
+    });
+    [-0.8, 0.8].forEach((lx) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.45), iron);
+      leg.position.set(lx, 0.22, 0); bench.add(leg);
+    });
+    g.add(bench);
+  });
+  [[-2.6, 8.6], [2.6, 8.6]].forEach(([x, z]) => {
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.75, 10),
+      std({ color: 0x0f766e, roughness: 0.6, metalness: 0.3 }));
+    bin.position.set(x, 0.38, z); bin.castShadow = true;
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 10), chrome);
+    lid.position.set(x, 0.79, z);
+    g.add(bin, lid);
+  });
+
+  scene.add(g);
+  let drawCalls = 0, instances = 0;
+  g.traverse((o) => { if (o.isMesh) { drawCalls++; if (o.isInstancedMesh) instances += o.count; } });
+  return { group: g, drawCalls, instances, update() {} };
+}

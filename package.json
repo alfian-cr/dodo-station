@@ -1,0 +1,17 @@
+{
+  "name": "sobuljou-station",
+  "version": "2.3.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/runTests.js"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "piratetok-live-js": "^0.3.0",
+    "ws": "^8.23.2"
+  }
+}
