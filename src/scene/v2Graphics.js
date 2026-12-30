@@ -187,38 +187,131 @@ export function buildV2Graphics(scene, env) {
     std({ ...tex.ballast, bumpScale: 0.8, roughness: 1.0 }));
   ballast.position.set(0, 0.13, -5.8); ballast.receiveShadow = true; g.add(ballast);
 
-  // --- Scatter instanced: rumput, bunga, batu (hindari plaza/rel/jalan) ---
+  // --- Vegetasi alpha-card + instancing + goyangan angin halus (GPU) ---
+  const windTime = { value: 0 };
+  const makeCardTex = (draw) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d'); x.clearRect(0, 0, 128, 128); draw(x, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 2; return t;
+  };
+  const makeCrossCard = (w, h) => {
+    const hw = w * 0.5;
+    const pos = new Float32Array([
+      -hw, 0, 0,  hw, 0, 0,  hw, h, 0, -hw, h, 0,
+      0, 0, -hw,  0, 0, hw,  0, h, hw,  0, h, -hw
+    ]);
+    const uv = new Float32Array([
+      0, 0, 1, 0, 1, 1, 0, 1,
+      0, 0, 1, 0, 1, 1, 0, 1
+    ]);
+    const idx = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    return geo;
+  };
+  const addWind = (mat, amp = 0.08, freq = 1.8) => {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uWindTime = windTime;
+      sh.vertexShader = 'uniform float uWindTime;\n' + sh.vertexShader;
+      sh.vertexShader = sh.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+         vec3 _wp = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+         float _w = sin(uWindTime * ${freq.toFixed(2)} + _wp.x * 0.7 + _wp.z * 0.55) * ${amp.toFixed(3)};
+         transformed.x += _w * transformed.y;
+         transformed.z += _w * 0.45 * transformed.y;`
+      );
+    };
+    mat.customProgramCacheKey = () => `v2wind_${amp}_${freq}`;
+    return mat;
+  };
+  const grassCardTex = makeCardTex((x, s) => {
+    for (let i = 0; i < 9; i++) {
+      const bx = 22 + i * 10 + (rand() - 0.5) * 6;
+      const topX = bx + (rand() - 0.5) * 26;
+      const topY = 12 + rand() * 44;
+      x.strokeStyle = ['#2d7a36', '#469e49', '#67b855', '#35853d'][i % 4];
+      x.lineWidth = 6 + rand() * 4; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(bx, s);
+      x.quadraticCurveTo((bx + topX) * 0.5, s * 0.55, topX, topY);
+      x.stroke();
+    }
+  });
+  const bushCardTex = makeCardTex((x, s) => {
+    for (let i = 0; i < 22; i++) {
+      const a = rand() * Math.PI * 2, r = rand() * 34;
+      const cx = s * 0.5 + Math.cos(a) * r, cy = s * 0.56 + Math.sin(a) * r * 0.78;
+      x.fillStyle = ['#235d2a', '#2f7a37', '#409644', '#55ad4f'][i % 4];
+      x.beginPath(); x.ellipse(cx, cy, 18 + rand() * 12, 13 + rand() * 9, rand() * 3, 0, Math.PI * 2); x.fill();
+    }
+  });
+  const flowerCardTex = makeCardTex((x, s) => {
+    x.strokeStyle = '#3b8d3f'; x.lineWidth = 4; x.lineCap = 'round';
+    [[44, 62], [64, 34], [86, 56]].forEach(([fx, fy]) => {
+      x.beginPath(); x.moveTo(s * 0.5, s); x.quadraticCurveTo(fx, s * 0.78, fx, fy); x.stroke();
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        x.fillStyle = '#ffffff';
+        x.beginPath(); x.arc(fx + Math.cos(a) * 8, fy + Math.sin(a) * 8, 6.5, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = '#facc15';
+      x.beginPath(); x.arc(fx, fy, 4.5, 0, Math.PI * 2); x.fill();
+    });
+  });
+
+  // Zona larangan ketat: plaza, rel/peron, jalan aspal+trotoar, walkway
   const clear = (x, z) =>
-    !(Math.abs(x) < 8.6 && z > -4.8 && z < 8.2) &&      // plaza+antre+hukuman
-    !(z > -7.4 && z < -4.4) &&                          // rel/peron
-    !(z > 8.9 && z < 13.6) &&                           // jalan aspal
-    !(Math.abs(x) < 2.1 && z >= 8.2);                   // walkway
+    !(Math.abs(x) < 8.8 && z > -4.8 && z < 8.4) &&      // plaza+antre+hukuman
+    !(z > -7.8 && z < -3.9) &&                          // rel/peron+buffer
+    !(z > 8.6 && z < 14.0) &&                           // jalan aspal+trotoar+buffer
+    !(Math.abs(x) < 2.3 && z >= 8.2);                   // walkway
   const scatter = (n, area) => {
     const pts = [];
-    let guard = n * 30;
+    let guard = n * 35;
     while (pts.length < n && guard-- > 0) {
       const x = (rand() * 2 - 1) * area, z = -22 + rand() * 38;
       if (clear(x, z)) pts.push([x, z]);
     }
     return pts;
   };
-  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.16, 0.42, 5),
-    std({ color: 0xffffff, roughness: 0.9, flatShading: true }), 420);
-  scatter(420, 26).forEach(([x, z], i) => {
-    const s = 0.7 + rand() * 1.1;
-    dummy.position.set(x, 0.2 * s, z); dummy.rotation.set((rand() - 0.5) * 0.35, rand() * 3, (rand() - 0.5) * 0.35);
-    dummy.scale.set(s, s, s); dummy.updateMatrix(); tufts.setMatrixAt(i, dummy.matrix);
-    tufts.setColorAt(i, color.setHSL(0.33 + rand() * 0.05, 0.62, 0.3 + rand() * 0.18));
+  const tuftMat = addWind(new THREE.MeshStandardMaterial({
+    map: grassCardTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.55
+  }), 0.14, 1.9);
+  const tufts = new THREE.InstancedMesh(makeCrossCard(0.55, 0.52), tuftMat, 360);
+  scatter(360, 26).forEach(([x, z], i) => {
+    const s = 0.65 + rand() * 0.95;
+    dummy.position.set(x, 0, z); dummy.rotation.set(0, rand() * Math.PI, 0);
+    dummy.scale.set(s, s * (0.85 + rand() * 0.45), s); dummy.updateMatrix(); tufts.setMatrixAt(i, dummy.matrix);
+    tufts.setColorAt(i, color.setHSL(0.32 + rand() * 0.06, 0.25 + rand() * 0.15, 0.8 + rand() * 0.2));
   });
   g.add(tufts);
-  const flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 5),
-    std({ color: 0xffffff, roughness: 0.6, emissive: 0x222222 }), 90);
-  scatter(90, 20).forEach(([x, z], i) => {
-    dummy.position.set(x, 0.3, z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(0.8 + rand() * 0.7);
-    dummy.updateMatrix(); flowers.setMatrixAt(i, dummy.matrix);
-    flowers.setColorAt(i, color.set([0xf472b6, 0xfacc15, 0xffffff, 0xfb923c][i % 4]));
+
+  const bushMat = addWind(new THREE.MeshStandardMaterial({
+    map: bushCardTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.88, envMapIntensity: 0.55
+  }), 0.05, 1.35);
+  const bushes = new THREE.InstancedMesh(makeCrossCard(1.05, 0.82), bushMat, 48);
+  scatter(48, 22).forEach(([x, z], i) => {
+    const s = 0.75 + rand() * 0.75;
+    dummy.position.set(x, 0, z); dummy.rotation.set(0, rand() * Math.PI, 0);
+    dummy.scale.set(s, s * 0.9, s); dummy.updateMatrix(); bushes.setMatrixAt(i, dummy.matrix);
+    bushes.setColorAt(i, color.setHSL(0.31 + rand() * 0.06, 0.2 + rand() * 0.12, 0.78 + rand() * 0.22));
+  });
+  bushes.castShadow = true; g.add(bushes);
+
+  const flowerMat = addWind(new THREE.MeshStandardMaterial({
+    map: flowerCardTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.72, envMapIntensity: 0.55
+  }), 0.11, 2.1);
+  const flowers = new THREE.InstancedMesh(makeCrossCard(0.46, 0.48), flowerMat, 80);
+  scatter(80, 20).forEach(([x, z], i) => {
+    dummy.position.set(x, 0, z); dummy.rotation.set(0, rand() * Math.PI, 0);
+    dummy.scale.setScalar(0.75 + rand() * 0.65); dummy.updateMatrix(); flowers.setMatrixAt(i, dummy.matrix);
+    flowers.setColorAt(i, color.set([0xf9a8d4, 0xfef08a, 0xffffff, 0xfdba74][i % 4]));
   });
   g.add(flowers);
+
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.32, 0),
     std({ color: 0x8a919c, roughness: 0.95, flatShading: true }), 60);
   scatter(60, 28).forEach(([x, z], i) => {
@@ -228,13 +321,14 @@ export function buildV2Graphics(scene, env) {
   });
   rocks.castShadow = true; g.add(rocks);
 
-  // --- Pohon V2: batang bercabang + rumpun daun 4 warna (instanced) ---
-  const treeSpots = [[-11, 6.5], [11, 6.5], [-12.5, -8.5], [12.5, -8.5], [-9.5, 14.5], [9.5, 14.5], [-17, 2], [17, 2]];
+  // --- Pohon V2: batang bercabang + kanopi berlapis + kartu daun bergoyang angin (instanced) ---
+  const treeSpots = [[-11, 6.5], [11, 6.5], [-12.5, -8.8], [12.5, -8.8], [-9.5, 14.8], [9.5, 14.8], [-17, 2], [17, 2]].filter(([x, z]) => clear(x, z));
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.24, 1.9, 7),
     std({ color: 0x6b4226, roughness: 0.92 }), treeSpots.length * 3);
-  const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.85, 1),
+  const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.82, 1),
     std({ color: 0xffffff, roughness: 0.85, flatShading: true }), treeSpots.length * 7);
-  let ti = 0, ci = 0;
+  const leafCards = new THREE.InstancedMesh(makeCrossCard(1.35, 1.15), bushMat, treeSpots.length * 5);
+  let ti = 0, ci = 0, li = 0;
   treeSpots.forEach(([x, z], t) => {
     dummy.position.set(x, 0.95, z); dummy.rotation.set(0, t, 0); dummy.scale.set(1, 1, 1);
     dummy.updateMatrix(); trunks.setMatrixAt(ti++, dummy.matrix);
@@ -249,9 +343,16 @@ export function buildV2Graphics(scene, env) {
       dummy.updateMatrix(); canopy.setMatrixAt(ci, dummy.matrix);
       canopy.setColorAt(ci++, color.setHSL(0.3 + rand() * 0.07, 0.6, 0.26 + rand() * 0.16));
     }
+    for (let k = 0; k < 5; k++) { // lapisan kartu daun alpha-cutout untuk siluet ringan
+      const a = (k / 5) * Math.PI * 2 + t * 0.7, r = k === 4 ? 0 : 0.9;
+      dummy.position.set(x + Math.cos(a) * r, 2.55 + (k === 4 ? 0.85 : (k % 2) * 0.35), z + Math.sin(a) * r);
+      dummy.rotation.set(0, a + rand() * 0.8, 0); dummy.scale.setScalar(0.85 + rand() * 0.35);
+      dummy.updateMatrix(); leafCards.setMatrixAt(li, dummy.matrix);
+      leafCards.setColorAt(li++, color.setHSL(0.29 + rand() * 0.08, 0.22, 0.8 + rand() * 0.2));
+    }
   });
   trunks.castShadow = canopy.castShadow = true;
-  g.add(trunks, canopy);
+  g.add(trunks, canopy, leafCards);
 
   // --- Gunung V2: faset displace + puncak salju + batu lereng ---
   const rockMat = std({ color: 0x7787a3, roughness: 0.95, flatShading: true });
@@ -332,5 +433,5 @@ export function buildV2Graphics(scene, env) {
   scene.add(g);
   let drawCalls = 0, instances = 0;
   g.traverse((o) => { if (o.isMesh) { drawCalls++; if (o.isInstancedMesh) instances += o.count; } });
-  return { group: g, drawCalls, instances, update() {} };
+  return { group: g, drawCalls, instances, update(t) { windTime.value = t || 0; } };
 }

@@ -561,6 +561,7 @@ export class GameEngine {
 
   _update(dt) {
     this.env.update(this.elapsed, dt);
+    this.v2Graphics?.update?.(this.elapsed);
     if (this.stationRefs?.update) {
       this.stationRefs.update(this.elapsed);
     }
