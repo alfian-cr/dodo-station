@@ -124,7 +124,7 @@ export class GameEngine {
   _initThree() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87ceeb);
-    this.scene.fog = new THREE.FogExp2(0xa5d8ff, 0.011);
+    this.scene.fog = new THREE.FogExp2(0xb8dcf5, 0.0095);
 
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
@@ -140,9 +140,9 @@ export class GameEngine {
     this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    // HDR look: tone mapping filmik + ruang warna sRGB + exposure seimbang
+    // Fondasi cahaya HDR: ACES filmik + exposure seimbang agar sorot salju/paving tidak pecah
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.22; // v1.3 polish HDR
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.useLegacyLights = false;
 
@@ -170,32 +170,32 @@ export class GameEngine {
   }
 
   _initScene() {
-    // Pencahayaan realistis hangat
-    const hemi = new THREE.HemisphereLight(0xbfdbfe, 0x65a30d, 0.85);
+    // Pencahayaan realistis hangat: hemisphere langit-rumput + matahari + rim + fill
+    const hemi = new THREE.HemisphereLight(0xbce0ff, 0x5c7c40, 0.92);
     this.scene.add(hemi);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff2d9, 2.6);
-    this.sunLight.position.set(14, 22, 12);
+    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.35);
+    this.sunLight.position.set(16, 21, 13);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 65;
-    const d = 16;
+    const d = 17;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = 0.02;
-    this.sunLight.shadow.radius = 4;
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.025;
+    this.sunLight.shadow.radius = 3.5;
     this.scene.add(this.sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.9);
+    const rimLight = new THREE.DirectionalLight(0x8fd8ff, 0.78);
     rimLight.position.set(-14, 10, -14);
     this.scene.add(rimLight);
 
     // Fill light hangat dari depan agar wajah karakter tidak gelap (3-point)
-    const fillLight = new THREE.DirectionalLight(0xffe4c7, 0.55);
+    const fillLight = new THREE.DirectionalLight(0xffe6cc, 0.62);
     fillLight.position.set(6, 8, 18);
     this.scene.add(fillLight);
 
