@@ -258,6 +258,7 @@ function buildBaseCharacter({
     leftLegPivot,
     rightLegPivot,
     shirtMat,
+    blobShadow,
     state: 'idle',
     animTimer: 0,
     seed: Math.random() * 10
@@ -509,19 +510,43 @@ const OFFICER_STYLES = {
 };
 export function createOfficerCharacter(role) {
   const st = OFFICER_STYLES[role] || OFFICER_STYLES.shin;
+  const hairCol = role === 'wulan' ? 0x2d1b12 : (role === 'ratna' ? 0x1e1b24 : 0x18181b);
   const o = buildBaseCharacter({
     skinColor: 0xf5cfa0, shirtColor: st.shirt, pantsColor: st.pants,
-    hairColor: 0x18181b, isKeeper: false, accessory: 'none'
+    hairColor: hairCol, isKeeper: false, accessory: 'none'
   });
-  // Topi dinas + badge emas
+  // Rambut perempuan rapi di bawah topi dinas (ponytail + sisi wajah)
+  const hairMat = makeMat(hairCol, 0.85);
+  const ponytail = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 5, 10), hairMat);
+  ponytail.position.set(0, 0.16, -0.27); ponytail.rotation.x = 0.28;
+  const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.14), hairMat);
+  sideL.position.set(-0.23, 0.16, 0.04);
+  const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.14), hairMat);
+  sideR.position.set(0.23, 0.16, 0.04);
+  // Pita/alis/bulu mata tipis agar ekspresi wajah jelas
+  const lashMat = makeMat(0x0f172a, 0.7);
+  [-0.105, 0.105].forEach((ex) => {
+    const lash = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.02), lashMat);
+    lash.position.set(ex, 0.295, 0.23);
+    o.headPivot.add(lash);
+  });
+  // Topi dinas + badge emas + rambut
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.15, 14), makeMat(st.cap, 0.6));
   cap.position.y = 0.5;
   const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.22), makeMat(0x111827, 0.5));
   visor.position.set(0, 0.44, 0.24);
-  o.headPivot.add(cap, visor);
+  o.headPivot.add(cap, visor, ponytail, sideL, sideR);
+  // Seragam perempuan: rok dinas + lis bawah + badge emas
+  const skirtMat = makeMat(st.pants, 0.75);
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 0.36, 12), skirtMat);
+  skirt.position.set(0, 0.64, 0); skirt.castShadow = true;
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.37, 0.05, 12), makeMat(st.cap, 0.6));
+  hem.position.set(0, 0.48, 0);
   const badge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.03), makeMat(0xfef08a, 0.4, 0.3));
   badge.position.set(0.16, 1.12, 0.19);
-  o.bodyPivot.add(badge);
+  o.bodyPivot.add(skirt, hem, badge);
+  o.skirt = skirt;
+  o.hem = hem;
   o.props = {};
   const addProp = (name, obj, parent = o.rightArmPivot) => {
     obj.visible = false; parent.add(obj); o.props[name] = obj;
@@ -704,6 +729,19 @@ export function createMangAngkotCharacter() {
   const lingkar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 8, 16), handukMat);
   lingkar.position.set(0, 1.34, 0.02); lingkar.rotation.x = Math.PI / 2.3;
   m.bodyPivot.add(lingkar);
+  // Name-tag kecil terbaca di dada Mang Angkot
+  const ntCanvas = document.createElement('canvas'); ntCanvas.width = 128; ntCanvas.height = 48;
+  const ntc = ntCanvas.getContext('2d');
+  ntc.fillStyle = '#fef08a'; ntc.fillRect(0, 0, 128, 48);
+  ntc.strokeStyle = '#92400e'; ntc.lineWidth = 4; ntc.strokeRect(2, 2, 124, 44);
+  ntc.fillStyle = '#1c1917'; ntc.font = 'bold 26px sans-serif'; ntc.textAlign = 'center';
+  ntc.fillText('MANG', 64, 33);
+  const nameTag = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.09, 0.025),
+    new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(ntCanvas), roughness: 0.45 })
+  );
+  nameTag.position.set(-0.15, 1.15, 0.21);
+  m.bodyPivot.add(nameTag);
   const kunci = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 14), makeMat(0xd6d3d1, 0.3, 0.8));
   const batang = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.02), makeMat(0xa8a29e, 0.3, 0.8));
@@ -926,5 +964,15 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
   if (charObj.skirt) {
     charObj.skirt.rotation.z += (skirtSway - charObj.skirt.rotation.z) * lerp;
     if (charObj.hem) charObj.hem.rotation.z = charObj.skirt.rotation.z;
+  }
+  if (charObj.blobShadow) {
+    const lift = Math.max(0, charObj.bodyPivot.position.y);
+    const stride = Math.abs(charObj.leftLegPivot.rotation.x - charObj.rightLegPivot.rotation.x);
+    const sx = 1 + stride * 0.14 - Math.min(0.25, lift * 0.65);
+    const sy = 1 - Math.min(0.22, lift * 0.55);
+    charObj.blobShadow.scale.set(sx, sy, 1);
+    if (charObj.blobShadow.material) {
+      charObj.blobShadow.material.opacity = Math.max(0.14, 0.34 - lift * 0.5);
+    }
   }
 }
