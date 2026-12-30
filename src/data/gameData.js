@@ -89,7 +89,7 @@ export const STATION_LEVELS = [
 
 export const DESTINATIONS = [
   {
-    id: 'warung', destinationId: 'taman-kunang-kunang', name: 'Taman Kunang-Kunang', category: 'Lokal Sobuljou', minLevel: 0, baseFare: 4000,
+    id: 'warung', destinationId: 'taman-kunang-kunang', name: 'Taman Kunang-Kunang', category: 'Lokal Sobuljou', minLevel: 0, baseFare: 4000, trait: 'taman berkilau kunang-kunang malam',
     aliases: ['warung sebelah', 'warung', 'ujung gang'],
     requests: [
       'Kak Amel, saya mau ke Taman Kunang-Kunang, lampunya lagi bagus-bagusnya!',
@@ -102,7 +102,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Ke Taman Kunang-Kunang tinggal jalan santai aja kali, gak usah beli tiket!']
   },
   {
-    id: 'kampung', destinationId: 'kampung-pelangi', name: 'Kampung Pelangi', category: 'Lokal Sobuljou', minLevel: 0, baseFare: 5500,
+    id: 'kampung', destinationId: 'kampung-pelangi', name: 'Kampung Pelangi', category: 'Lokal Sobuljou', minLevel: 0, baseFare: 5500, trait: 'kampung warna-warni penuh rindu',
     aliases: ['kampung halaman', 'pulang kampung', 'mudik', 'kampung'],
     requests: [
       'Saya mau pulang ke Kampung Pelangi, Kak Amel! Kangen masakan ibu.',
@@ -115,7 +115,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Waduh, kereta pelanginya baru lewat barusan, tunggu misi khusus aja ya!']
   },
   {
-    id: 'bandung', destinationId: 'lembah-awan', name: 'Lembah Awan', category: 'Antar Lembah', minLevel: 1, baseFare: 6000,
+    id: 'bandung', destinationId: 'lembah-awan', name: 'Lembah Awan', category: 'Antar Lembah', minLevel: 1, baseFare: 6000, trait: 'lembah berkabut di atas awan',
     aliases: ['bandung'],
     requests: [
       'Saya mau ke Lembah Awan, Kak Amel! Mau naik balon udara di atas awan.',
@@ -129,7 +129,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Waduh, masinisnya lagi ngantre balon udara, ditunda dulu ya!']
   },
   {
-    id: 'jogja', destinationId: 'bukit-lonceng', name: 'Bukit Lonceng', category: 'Antar Lembah', minLevel: 3, baseFare: 9500,
+    id: 'jogja', destinationId: 'bukit-lonceng', name: 'Bukit Lonceng', category: 'Antar Lembah', minLevel: 3, baseFare: 9500, trait: 'bukit lonceng berbunyi sendiri',
     aliases: ['yogyakarta', 'jogja'],
     requests: [
       'Saya mau ke Bukit Lonceng, Kak Amel. Kangen bunyi loncengnya!',
@@ -142,7 +142,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Relnya belum nyambung sampai Bukit Lonceng, Kak! Baru sampai semak belukar ini!']
   },
   {
-    id: 'surabaya', destinationId: 'pelabuhan-langit', name: 'Pelabuhan Langit', category: 'Antar Lembah', minLevel: 3, baseFare: 11000,
+    id: 'surabaya', destinationId: 'pelabuhan-langit', name: 'Pelabuhan Langit', category: 'Antar Lembah', minLevel: 3, baseFare: 11000, trait: 'kapal terbang berlabuh di langit',
     aliases: ['surabaya'],
     requests: [
       'Kak Amel, saya mau ke Pelabuhan Langit! Mau lihat kapal terbang berlabuh.',
@@ -155,7 +155,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Pelabuhan Langit jauh, Kak! Ini stasiun aja masih bentuk tanah kapling!']
   },
   {
-    id: 'bali', destinationId: 'danau-cermin', name: 'Danau Cermin', category: 'Negeri Awan', minLevel: 4, baseFare: 14500,
+    id: 'bali', destinationId: 'danau-cermin', name: 'Danau Cermin', category: 'Negeri Awan', minLevel: 4, baseFare: 14500, trait: 'danau memantulkan bintang malam',
     aliases: ['bali'],
     requests: [
       'Saya mau ke Danau Cermin, Kak Amel! Butuh vitamin air!',
@@ -168,7 +168,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Ke Danau Cermin relnya ketahan kabut tebal, Kak! Tunggu stasiun gede dulu!']
   },
   {
-    id: 'korea', destinationId: 'sungai-bintang', name: 'Sungai Bintang', category: 'Negeri Awan', minLevel: 6, baseFare: 27000,
+    id: 'korea', destinationId: 'sungai-bintang', name: 'Sungai Bintang', category: 'Negeri Awan', minLevel: 6, baseFare: 27000, trait: 'sungai berkelip seperti bintang',
     aliases: ['korea selatan', 'korea', 'seoul'],
     requests: [
       'Saya mau ke Sungai Bintang, mau lihat airnya berkelip!',
@@ -181,7 +181,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Ke Sungai Bintang belum ada jalur keretanya, Kak! Sabar ya, bintangnya juga lagi antre!']
   },
   {
-    id: 'turki', destinationId: 'kota-jamur', name: 'Kota Jamur', category: 'Negeri Awan', minLevel: 6, baseFare: 26000,
+    id: 'turki', destinationId: 'kota-jamur', name: 'Kota Jamur', category: 'Negeri Awan', minLevel: 6, baseFare: 26000, trait: 'rumah jamur raksasa warna-warni',
     aliases: ['turki', 'cappadocia'],
     requests: [
       'Saya mau ke Kota Jamur!',
@@ -194,7 +194,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Kota Jamur? Tiketnya ada, relnya belum ada, Kak!']
   },
   {
-    id: 'jepang', destinationId: 'desa-salju-abadi', name: 'Desa Salju Abadi', category: 'Negeri Awan', minLevel: 6, baseFare: 28000,
+    id: 'jepang', destinationId: 'desa-salju-abadi', name: 'Desa Salju Abadi', category: 'Negeri Awan', minLevel: 6, baseFare: 28000, trait: 'desa bersalju sepanjang tahun',
     aliases: ['jepang', 'tokyo'],
     requests: [
       'Saya mau ke Desa Salju Abadi! Mau main salju sepuasnya.',
@@ -207,7 +207,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Desa Salju Abadi? Di sini aja gerbongnya masih pakai gerobak dorong, Kak!']
   },
   {
-    id: 'amerika', destinationId: 'hutan-pinus-biru', name: 'Hutan Pinus Biru', category: 'Negeri Awan', minLevel: 6, baseFare: 30000,
+    id: 'amerika', destinationId: 'hutan-pinus-biru', name: 'Hutan Pinus Biru', category: 'Negeri Awan', minLevel: 6, baseFare: 30000, trait: 'hutan pinus biru sejuk',
     aliases: ['amerika', 'new york', 'usa'],
     requests: [
       'Saya mau ke Hutan Pinus Biru! Mau ngadem di bawah pohonnya.',
@@ -220,7 +220,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Hutan Pinus Biru? Masinis kita aja belum punya peta hutannya!']
   },
   {
-    id: 'atlantis', destinationId: 'air-terjun-pelangi', name: 'Air Terjun Pelangi', category: 'Dunia Tersembunyi', minLevel: 7, baseFare: 45000,
+    id: 'atlantis', destinationId: 'air-terjun-pelangi', name: 'Air Terjun Pelangi', category: 'Dunia Tersembunyi', minLevel: 7, baseFare: 45000, trait: 'air terjun berpelangi dobel',
     aliases: ['atlantis'],
     requests: [
       'Saya mau ke Air Terjun Pelangi, mau lihat pelangi dobel.',
@@ -233,7 +233,7 @@ export const DESTINATIONS = [
     rejectReplies: ['Air Terjun Pelangi? Keretanya nanti konslet kena percikan air, Kak!']
   },
   {
-    id: 'mars', destinationId: 'puncak-bintang', name: 'Puncak Bintang', category: 'Dunia Tersembunyi', minLevel: 7, baseFare: 50000,
+    id: 'mars', destinationId: 'puncak-bintang', name: 'Puncak Bintang', category: 'Dunia Tersembunyi', minLevel: 7, baseFare: 50000, trait: 'puncak tertinggi menyentuh bintang',
     aliases: ['planet mars', 'mars', 'bulan', 'angkasa'],
     requests: [
       'Saya mau ke Puncak Bintang! Bosen di darat macet terus.',
@@ -247,6 +247,19 @@ export const DESTINATIONS = [
   }
 ];
 
+
+// v1.7.3 usul Shin: enam tujuan fantasi yang diperkenalkan bergiliran
+// di awal live dan antara kereta (papan tujuan + peta mini + suara Amel).
+export const FEATURED_DESTINATION_IDS = ['bandung', 'jogja', 'surabaya', 'bali', 'turki', 'jepang'];
+export const FEATURED_DESTINATIONS = FEATURED_DESTINATION_IDS
+  .map((id) => DESTINATIONS.find((d) => d.id === id)).filter(Boolean);
+
+/** Subtitle pengumuman tiket: "Lembah Awan, lembah berkabut di atas awan, Rp6.000." */
+export function ticketAnnouncement(dest) {
+  if (!dest) return '';
+  const fare = 'Rp' + Number(dest.baseFare || 0).toLocaleString('id-ID');
+  return dest.trait ? `${dest.name}, ${dest.trait}, ${fare}.` : `${dest.name}, ${fare}.`;
+}
 
 export const TIKTOK_PROFILES = [
   { handle: '@andi_gaming99', color: '#38bdf8' },
@@ -276,6 +289,35 @@ export const RANDOM_BANTER_COMMENTS = [
   'Kapan keretanya lewat nih? Pengen denger klaksonnya!',
   'Salam dari Kampung Pelangi kak! 🚂',
   'Penjaga loket paling sabar se-TikTok!'
+];
+
+// Mode Offline (Main Sendiri): penumpang warga kampung, tanpa username TikTok.
+export const KAMPUNG_PROFILES = [
+  { handle: 'Bu RT Sari', color: '#f472b6' },
+  { handle: 'Pak Kades Haji Udin', color: '#fbbf24' },
+  { handle: 'Mbah Wiryo', color: '#a78bfa' },
+  { handle: 'Bu Warung Imah', color: '#34d399' },
+  { handle: 'Kang Dedi', color: '#38bdf8' },
+  { handle: 'Neng Ayu', color: '#fb7185' },
+  { handle: 'Pak Guru Bambang', color: '#60a5fa' },
+  { handle: 'Mbok Darmi', color: '#facc15' },
+  { handle: 'Mas Tono', color: '#2dd4bf' },
+  { handle: 'Dek Rina', color: '#e879f9' },
+  { handle: 'Pak Lurah Slamet', color: '#fb923c' },
+  { handle: 'Bu Bidan Ratna', color: '#c084fc' }
+];
+
+export const KAMPUNG_BANTER_COMMENTS = [
+  'Stasiunnya makin bagus ya, Nak Amel!',
+  'Kereta pagi ini rame bener, alhamdulillah.',
+  'Jangan lupa gorengan buat petugasnya!',
+  'Kapan peronnya dikasih atap, Kak?',
+  'Salam dari dusun sebelah!',
+  'Tiketnya murah, pelayanannya ramah.',
+  'Anak saya pengen naik kereta ke Kota Jamur!',
+  'Semangat jaga loketnya, Amel!',
+  'Hujan-hujan begini enaknya ngopi di warung Bu Imah.',
+  'Klakson keretanya kedengaran sampai sawah!'
 ];
 
 export const LIVE_GIFTS = [
@@ -338,19 +380,128 @@ export function formatRupiah(amount) {
 }
 
 /**
+ * Perintah umum TikFinity gratis (usul Shin): satu pemicu webhook
+ * !tujuan / !tiket membawa username + teks komentar, game yang
+ * mem-parsing enam tujuan fantasi. Bentuk diterima:
+ *   !tujuan Pelabuhan Langit | !tiket desa salju abadi
+ *   !pelabuhanlangit | !desasaljuabadi (tanpa spasi, huruf kecil)
+ * Mengembalikan objek destinasi FEATURED atau null.
+ */
+export function normalizeCommandText(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function commandTokens(text) {
+  return String(text || '').toLowerCase().match(/[a-z0-9]+/g) || [];
+}
+
+/**
+ * Indeks token pertama kandidat cocok, atau -1. Cocok hanya kata utuh:
+ * urutan kata berurutan ("kota jamur kak", "ke bali kak") atau satu
+ * token gabungan persis ("!pelabuhanlangit"). Substring di dalam kata
+ * lain TIDAK cocok — alias "bali" tidak boleh kena "kembali"/"balik"/
+ * "Balikpapan" (catatan QC Inoo Chan v1.7.8). Indeks dipakai agar dua
+ * nama dalam satu teks dimenangkan nama yang muncul pertama di teks,
+ * bukan urutan FEATURED (catatan QC Inoo Chan v1.9.1).
+ */
+function candidateMatchIndex(tokens, candidate) {
+  const candTokens = commandTokens(candidate);
+  if (!candTokens.length || !tokens.length) return -1;
+  const concat = candTokens.join('');
+  let best = -1;
+  const concatIdx = tokens.indexOf(concat);
+  if (concatIdx >= 0) best = concatIdx;
+  const joined = tokens.join('');
+  if (joined === concat || joined === 'tujuan' + concat ||
+      joined === 'tiket' + concat) best = 0;
+  for (let i = 0; i + candTokens.length <= tokens.length; i++) {
+    if (candTokens.every((t, j) => tokens[i + j] === t)) {
+      if (best < 0 || i < best) best = i;
+      break;
+    }
+  }
+  return best;
+}
+
+function candidateMatchesTokens(tokens, candidate) {
+  return candidateMatchIndex(tokens, candidate) >= 0;
+}
+
+/**
+ * Kandidat cocok paling awal di teks. Seri di posisi sama: kandidat
+ * lebih panjang menang, lalu nama > slug > alias.
+ * entries: [{dest, candidates: [[teks, prioritas], ...]}]
+ */
+function earliestDestination(tokens, entries) {
+  let best = null;
+  for (const { dest, candidates } of entries) {
+    for (const [candidate, priority] of candidates) {
+      const index = candidateMatchIndex(tokens, candidate);
+      if (index < 0) continue;
+      const length = commandTokens(candidate).length;
+      if (!best || index < best.index ||
+          (index === best.index && (length > best.length ||
+            (length === best.length && priority < best.priority)))) {
+        best = { dest, index, length, priority };
+      }
+    }
+  }
+  return best ? best.dest : null;
+}
+
+export function parseTujuanCommand(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  // Slug langsung dari payload lama: "pelabuhan-langit"
+  const bySlug = FEATURED_DESTINATIONS.find(
+    (d) => d.destinationId === raw.toLowerCase() || d.id === raw.toLowerCase());
+  if (bySlug) return bySlug;
+  // Perintah rusak ditolak: "!tiket2 ..." / "!tujuanku ..." bukan
+  // perintah tujuan, kecuali gabungan persis "!tujuanpelabuhanlangit".
+  const firstToken = (raw.match(/^!([a-z0-9]+)/i) || [])[1]?.toLowerCase();
+  if (firstToken && firstToken !== 'tujuan' && firstToken !== 'tiket' &&
+      (firstToken.startsWith('tujuan') || firstToken.startsWith('tiket'))) {
+    const suffix = firstToken.replace(/^(tujuan|tiket)/, '');
+    const exact = FEATURED_DESTINATIONS.some((d) =>
+      [d.name, d.destinationId, ...(d.aliases || [])]
+        .some((c) => commandTokens(c).join('') === suffix));
+    if (!exact) return null;
+  }
+  let rest = raw;
+  const cmd = raw.match(/^!\s*(tujuan|tiket)\b\s*[:\-]?\s*(.*)$/i);
+  if (cmd) rest = cmd[2] || '';
+  else if (!raw.startsWith('!')) return null;
+  const tokens = commandTokens(rest);
+  if (!tokens.length) return null;
+  // Dua nama dalam satu teks: yang muncul pertama yang menang,
+  // mis. "!tujuan bali kota jamur" -> Danau Cermin,
+  // "!tujuan kota jamur bali" -> Kota Jamur.
+  return earliestDestination(tokens, FEATURED_DESTINATIONS.map((dest) => ({
+    dest,
+    candidates: [[dest.name, 0], [dest.destinationId, 1],
+                 ...(dest.aliases || []).map((a) => [a, 2])]
+  })));
+}
+/**
  * Mencocokkan teks komentar bebas (mis. dari input custom atau preset)
  * ke destinasi yang paling sesuai, atau menghasilkan destinasi dinamis.
  */
 export function parseDestinationFromComment(text) {
+  const commanded = parseTujuanCommand(text);
+  if (commanded) return { destination: commanded, isCustom: false, customPlace: commanded.name };
   const lower = (text || '').toLowerCase();
+  const tokens = commandTokens(lower);
 
-  for (const dest of DESTINATIONS) {
-    // Nama fantasi baru + alias nama kota lama: komentar lama tetap
-    // dikenali dan diarahkan ke padanan fantasinya (id tetap, save aman).
-    const names = [dest.name.toLowerCase(), ...(dest.aliases || [])];
-    if (names.some((n) => lower.includes(n))) {
-      return { destination: dest, isCustom: false, customPlace: dest.name };
-    }
+  // Nama fantasi baru + alias nama kota lama: komentar lama tetap
+  // dikenali dan diarahkan ke padanan fantasinya (id tetap, save aman).
+  // Pencocokan kata utuh (bukan substring): "kembali lagi kak" tidak
+  // boleh memicu alias "bali" -> Danau Cermin. Nama didahulukan atas alias.
+  const earliest = earliestDestination(tokens, DESTINATIONS.map((dest) => ({
+    dest,
+    candidates: [[dest.name, 0], ...(dest.aliases || []).map((a) => [a, 2])]
+  })));
+  if (earliest) {
+    return { destination: earliest, isCustom: false, customPlace: earliest.name };
   }
 
   // Ekstrak nama tempat jika user menulis "Saya mau ke X"
@@ -386,26 +537,18 @@ export function parseDestinationFromComment(text) {
  * berdasarkan keputusan (ACCEPT / REJECT / MISSION) dan level stasiun saat ini.
  */
 export function generateKeeperResponse(dest, decision, stationLevel) {
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const canServeProperly = stationLevel >= dest.minLevel;
+  // v1.6.2 jawaban Amel singkat saja: 1 kalimat pendek langsung ke inti,
+  // seperti petugas loket sigap (juga membuat suara tidak telat).
+  const name = String(dest?.name || 'tujuan itu').slice(0, 24);
+  if (decision === 'ACCEPT') return `Siap Kak, tiket ke ${name} Amel stempel ya!`;
+  if (decision === 'REJECT') return 'Maaf Kak, rute itu belum bisa, hukuman lucu dulu ya!';
+  return 'Siap Kak, misi khusus Amel catat ya!';
+}
 
-  if (decision === 'ACCEPT') {
-    if (stationLevel === 0 && dest.minLevel >= 3) {
-      return 'Wah, jauh banget itu! Stasiunnya aja masih rumput, tapi oke deh Amel kasih tiket jalan kaki dulu!';
-    }
-    if (!canServeProperly) {
-      return 'Jalurnya belum resmi sih, tapi demi penonton LIVE, naik transit estafet dulu ya!';
-    }
-    return pick(dest.acceptReplies);
-  }
-
-  if (decision === 'REJECT') {
-    if (canServeProperly && dest.minLevel <= 1) {
-      return 'Maaf ya Kak, loketnya lagi istirahat makan siang dulu!';
-    }
-    return pick(dest.rejectReplies);
-  }
-
-  // MISSION
-  return 'Bantu Amel kerjain Misi Khusus dulu ya! Penonton jadi saksi!';
+/** Potong jawaban AI jadi 1 kalimat pendek maksimal 70 karakter. */
+export function shortenKeeperReply(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'Siap Kak, Amel proses ya!';
+  const first = clean.split(/(?<=[.!?])\s+/)[0];
+  return first.length <= 70 ? first : `${first.slice(0, 67).trim()}!`;
 }

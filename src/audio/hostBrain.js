@@ -3,7 +3,7 @@
  * Rule-based + template bervariasi, paham konteks game (level, uang, destinasi).
  * Setiap jawaban utama memakai frasa tetap yang sudah direkam dengan suara Amel (assets/voice/*.mp3, lihat voiceManifest.js). Bagian dinamis
  * (nama penonton, nominal uang) dikirim sebagai segmen TTS id-ID.
- * Jalur AI API (Gemini) tetap opsional lewat GeminiCommentReader dan hanya
+ * v1.7 tanpa API eksternal: penjawab lokal saja.
  * aktif bila pengguna mengisi API key-nya sendiri; tidak ada kunci tertanam.
  */
 import { DESTINATIONS, STATION_LEVELS, formatRupiah } from '../data/gameData.js';
@@ -86,11 +86,35 @@ export function answerComment({ username = '', text = '', stationLevel = 0, mone
   const isQuestion = raw.includes('?') ||
     /^(apa|berapa|kapan|gimana|bagaimana|kenapa|kok|siapa|mana|bisa|boleh|ada)\b/.test(lower);
 
-  const reply = (intent, voiceId, extraTts = '') => ({
-    intent,
-    text: HOST_PHRASES[voiceId] + (extraTts ? ` ${extraTts}` : ''),
-    segments: [{ voiceId }, ...(extraTts ? [{ tts: extraTts }] : [])]
-  });
+  // v1.6.2 jawaban Amel singkat saja: 1 kalimat pendek langsung ke inti.
+  const SHORT = {
+    ans_halo_1: 'Halo Kak, mau tiket ke mana?',
+    ans_salam: 'Waalaikumsalam Kak, mau ke mana?',
+    ans_kabar: 'Amel sehat Kak, siap jaga loket!',
+    ans_siapa: 'Saya Amel, penjaga loket Sobuljou!',
+    ans_harga_umum: 'Sebut tujuannya, Amel kasih harganya!',
+    ans_jadwal_1: 'Kereta berangkat setelah tiket distempel ya!',
+    ans_kereta_kapan: 'Keretanya sebentar lagi lewat, Kak!',
+    ans_gift_cara: 'Tap ikon hadiah di layar ya, Kak!',
+    ans_puji_1: 'Makasih Kak, Amel makin semangat!',
+    ans_semangat: 'Siap Kak, gas terus!',
+    ans_terima_kasih: 'Sama-sama Kak, hati-hati ya!',
+    ans_antre: 'Sabar ya Kak, Amel layani satu-satu!',
+    ans_lucu: 'Penonton Sobuljou memang paling lucu!',
+    ans_makan: 'Sudah Kak, kamu juga jangan lupa makan!',
+    ans_level_cara: 'Naik level pakai uang tiket dan gift, Kak!',
+    ans_uang_cara: 'Uang dari tiket dan gift penonton, Kak!',
+    ans_misi: 'Misi ada di tombol misi ya, Kak!',
+    ans_tiket_cara: 'Ketik tujuanmu di komentar ya, Kak!',
+    ans_fallback_1: 'Siap Kak, mau tiket ke mana?',
+    ans_rute: 'Rute dibuka seiring level naik ya, Kak!',
+    ans_level_info: 'Stasiun kita terus naik level, Kak!'
+  };
+  const reply = (intent, voiceId, extraTts = '') => {
+    const short = SHORT[voiceId] || HOST_PHRASES[voiceId].split(/(?<=[.!?])\s+/)[0];
+    const text = extraTts ? `${short} ${extraTts}` : short;
+    return { intent, text, segments: [{ voiceId: `short_${voiceId}`, tts: text }] }; // v1.7.2 file suara Amel utama, TTS cadangan
+  };
 
   if (/assalamu|waalaikum/.test(lower)) return reply('salam', 'ans_salam');
   if (/\b(halo|hai|hello|hei|pagi|siang|sore|malam)\b/.test(lower) && !dest)
@@ -98,7 +122,7 @@ export function answerComment({ username = '', text = '', stationLevel = 0, mone
   if (/apa kabar|gimana kabar|sehat/.test(lower)) return reply('kabar', 'ans_kabar');
   if (/siapa (kamu|amel|host)|nama kamu|namamu/.test(lower)) return reply('siapa', 'ans_siapa');
   if (/harga|berapa.*(tiket|ongkos|bayar)|tiket.*berapa|spill harga/.test(lower)) {
-    if (dest) return reply('harga', `price_${dest.id}`);
+    if (dest) { const t = `Ke ${dest.name} mulai ${FARE_WORDS[dest.baseFare] || dest.baseFare} rupiah ya, Kak!`; return { intent: 'harga', text: t, segments: [{ voiceId: `short_price_${dest.id}`, tts: t }] }; }
     return reply('harga', 'ans_harga_umum');
   }
   if (/jadwal|jam berapa|berangkat.*(jam|kapan)|kapan berangkat/.test(lower))
@@ -110,15 +134,15 @@ export function answerComment({ username = '', text = '', stationLevel = 0, mone
   if (/level berapa|level stasiun|stasiun.*level/.test(lower)) {
     const lvl = STATION_LEVELS[Math.min(stationLevel, STATION_LEVELS.length - 1)];
     const extra = `Sekarang level ${lvl.level}, namanya ${lvl.name}.`;
-    return { intent: 'level', text: `${HOST_PHRASES.ans_level_info} ${extra}`,
-             segments: [{ voiceId: 'ans_level_info' }, { tts: extra }] };
+    return { intent: 'level', text: `Sekarang level ${lvl.level}, ${lvl.name} ya, Kak!`,
+             segments: [{ voiceId: 'short_ans_level_info', tts: `Sekarang level ${lvl.level}, ${lvl.name} ya, Kak!` }] };
   }
   if (/naik level|upgrade|bangun stasiun|cara.*level/.test(lower))
     return reply('upgrade', 'ans_level_cara');
   if (/uang|duit|cuan|saldo/.test(lower) && isQuestion) {
     const extra = `Uang stasiun sekarang ${formatRupiah(money)}.`;
-    return { intent: 'uang', text: `${HOST_PHRASES.ans_uang_cara} ${extra}`,
-             segments: [{ voiceId: 'ans_uang_cara' }, { tts: extra }] };
+    return { intent: 'uang', text: extra,
+             segments: [{ voiceId: 'short_ans_uang_cara', tts: extra }] };
   }
   if (/misi/.test(lower)) return reply('misi', 'ans_misi');
   if (/cara.*(beli|pesan).*tiket|beli tiket.*gimana|pesan tiket/.test(lower))
@@ -127,8 +151,8 @@ export function answerComment({ username = '', text = '', stationLevel = 0, mone
     const extra = dest.minLevel <= stationLevel
       ? `Ke ${dest.name} sudah bisa berangkat sekarang.`
       : `Ke ${dest.name} butuh stasiun level ${dest.minLevel}.`;
-    return { intent: 'rute', text: `${HOST_PHRASES.ans_rute} ${extra}`,
-             segments: [{ voiceId: 'ans_rute' }, { tts: extra }] };
+    return { intent: 'rute', text: extra,
+             segments: [{ voiceId: dest.minLevel <= stationLevel ? `short_accept_${dest.id}` : 'short_ans_rute', tts: extra }] };
   }
   if (/keren|mantap|bagus|hebat|seru banget|gokil|terbaik/.test(lower))
     return reply('pujian', 'ans_puji_1');

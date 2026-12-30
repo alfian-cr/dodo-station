@@ -10,9 +10,13 @@ export function getDefaultState() {
       served: 0,
       accepted: 0,
       rejected: 0,
-      missionsCompleted: 0
+      missionsCompleted: 0,
+      departed: 0 // penumpang berangkat total (HUD Berangkat)
     },
+    loyalty: {}, // poin penumpang setia per username {points,served,lastDest}
     residents: [], // v1.4 warga Sobuljou dari penonton live (maks 100 tersimpan)
+    construction: null, // v1.5 pekerjaan tukang {targetLevel,paidCost,progress,duration,startedAt,updatedAt}
+    waitingTickets: [], // v1.5 penumpang bertiket menunggu kereta {handle,destId}
     activeMissions: [
       {
         uid: 'init_1',
@@ -73,7 +77,18 @@ export function loadGameState() {
         activeMissions: Array.isArray(parsed.activeMissions) ? parsed.activeMissions : def.activeMissions,
         residents: Array.isArray(parsed.residents)
           ? parsed.residents.filter((r) => r && r.handle).slice(-100)
-          : []
+          : [],
+        construction: parsed.construction && parsed.construction.targetLevel > (parsed.stationLevel || 0)
+          ? parsed.construction : null,
+        waitingTickets: Array.isArray(parsed.waitingTickets)
+          ? parsed.waitingTickets.filter((t) => t && t.handle).slice(-16) : [],
+        loyalty: (parsed.loyalty && typeof parsed.loyalty === 'object' && !Array.isArray(parsed.loyalty))
+          ? Object.fromEntries(Object.entries(parsed.loyalty)
+              .filter(([k, v]) => k && v && typeof v === 'object')
+              .slice(-200)
+              .map(([k, v]) => [k, { points: Number(v.points) || 0,
+                served: Number(v.served) || 0, lastDest: String(v.lastDest || '') }]))
+          : {}
       }
     };
   } catch {

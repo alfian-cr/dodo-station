@@ -1,6 +1,6 @@
 {
   "name": "sobuljou-station",
-  "version": "1.4.1",
+  "version": "2.3.0",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -11,7 +11,7 @@
   "type": "module",
   "dependencies": {
     "dotenv": "^18.0.10",
-    "tiktok-live-connector": "^2.6.0",
+    "piratetok-live-js": "^0.3.0",
     "ws": "^8.23.2"
   }
 }

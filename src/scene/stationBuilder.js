@@ -93,15 +93,16 @@ export function buildLivingEnvironment(scene) {
   const trees = [];
   const trunkMat = mat(0x78350f, 0.9);
   const leafMats = [mat(0x16a34a, 0.82), mat(0x15803d, 0.85), mat(0x22c55e, 0.8)];
+  // v1.6 pohon digeser jauh ke samping, tidak menutupi kamera loket/peron
   const treeCoords = [
-    [-10.5, 4.5],
-    [-12, -1.2],
-    [-9.5, 9.5],
-    [10.5, 4.0],
-    [12.2, -1.0],
-    [9.8, 9.8],
-    [-15, -10.5],
-    [15, -10.5]
+    [-13.5, 4.5],
+    [-14, -1.2],
+    [-13, 10.5],
+    [13.5, 4.0],
+    [14.2, -1.0],
+    [13, 10.8],
+    [-16, -10.5],
+    [16, -10.5]
   ];
 
   treeCoords.forEach(([x, z], idx) => {
@@ -318,6 +319,151 @@ export function buildLivingEnvironment(scene) {
   };
 }
 
+
+/**
+ * v1.5.1 Ruang loket realistis: Amel melayani DI DALAM ruangan berdinding,
+ * terlihat lewat jendela kaca loket menghadap antrean penumpang (+Z).
+ * Front wall z=0,95, counter shelf z=1,14, Amel di (0,0,-0,1).
+ * Kaca depan + kaca samping kanan agar terlihat dari kamera portrait diagonal.
+ */
+function buildTicketOffice(level, group) {
+  const styles = {
+    0: { wall: 0xd9b380, trim: 0x92400e, roof: 0x78350f, signBg: '#78350f', signFg: '#fde047' },
+    1: { wall: 0xfef3c7, trim: 0x0f766e, roof: 0xef4444, signBg: '#0f766e', signFg: '#fef08a' },
+    4: { wall: 0xfef3c7, trim: 0xb91c1c, roof: 0x991b1b, signBg: '#991b1b', signFg: '#fef08a' },
+    5: { wall: 0xf1f5f9, trim: 0x2563eb, roof: 0x1d4ed8, signBg: '#1d4ed8', signFg: '#fef08a' },
+    6: { wall: 0xf8fafc, trim: 0xd97706, roof: 0xb45309, signBg: '#b45309', signFg: '#fef08a' },
+    7: { wall: 0xe2e8f0, trim: 0x06b6d4, roof: 0x0f172a, signBg: '#0f172a', signFg: '#22d3ee' }
+  };
+  const st = styles[level] || styles[1];
+  const wallMat = mat(st.wall, 0.78);
+  const trimMat = mat(st.trim, 0.55, level >= 7 ? 0.5 : 0.15,
+    level >= 7 ? 0x06b6d4 : 0x000000, level >= 7 ? 0.35 : 0);
+  const roofMat = mat(st.roof, 0.6);
+  const woodMat = mat(0xb45309, 0.8);
+  const creamMat = mat(0xfff7ed, 0.65);
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: level >= 7 ? 0x7dd3fc : 0xbfe8ff, roughness: 0.08, metalness: 0.1,
+    transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide, // v1.6 kaca lebih jernih
+    envMapIntensity: 1.1
+  });
+  const booth = new THREE.Group();
+  const add = (mesh, x, y, z, type = 'booth') => {
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.interactType = type;
+    booth.add(mesh); return mesh;
+  };
+  const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+
+  // Lantai ruangan + dinding belakang (poster jadwal & jam di dalam)
+  add(box(3.7, 0.12, 2.7, mat(0x78716c, 0.9)), 0, 0.06, -0.2);
+  add(box(3.4, 2.77, 0.14, wallMat), 0, 1.385, -1.35);
+  const poster = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.52, 0.05),
+    new THREE.MeshStandardMaterial({
+      map: makeSignTexture('JADWAL', 'LEMBAH AWAN • DANAU CERMIN', '#164e63', '#a5f3fc'), roughness: 0.6
+    }));
+  add(poster, -0.72, 1.86, -1.26);
+  const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 18), creamMat);
+  clock.rotation.x = Math.PI / 2; add(clock, 1.05, 2.1, -1.26);
+  const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 20), trimMat);
+  add(clockRim, 1.05, 2.1, -1.22);
+  // Rak tiket di dinding belakang kanan
+  add(box(1.05, 0.07, 0.3, woodMat), 0.95, 1.42, -1.16);
+  [0xf472b6, 0xfacc15, 0x38bdf8, 0x4ade80].forEach((c, i) =>
+    add(box(0.17, 0.26, 0.2, mat(c, 0.7)), 0.62 + i * 0.23, 1.59, -1.16));
+
+  // Dinding kiri solid + pintu petugas + jendela kecil
+  add(box(0.14, 2.77, 2.3, wallMat), -1.7, 1.385, -0.2);
+  add(box(0.06, 1.92, 0.82, trimMat), -1.79, 0.96, -0.72);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), mat(0xfacc15, 0.3, 0.7));
+  add(knob, -1.84, 0.98, -0.42);
+  const staffSign = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.3, 0.72),
+    new THREE.MeshStandardMaterial({
+      map: makeSignTexture('PETUGAS', '', '#334155', '#ffffff'), roughness: 0.6
+    }));
+  add(staffSign, -1.83, 1.68, -0.72);
+  const sideWinL = box(0.05, 0.8, 0.85, glassMat);
+  sideWinL.castShadow = false; sideWinL.renderOrder = 5;
+  add(sideWinL, -1.7, 1.72, 0.42, 'keeper');
+  add(box(0.09, 0.9, 0.08, trimMat), -1.7, 1.72, -0.02);
+  add(box(0.09, 0.9, 0.08, trimMat), -1.7, 1.72, 0.86);
+
+  // Dinding kanan: panel bawah/atas + kaca besar (kamera diagonal melihat Amel)
+  add(box(0.14, 1.02, 2.3, wallMat), 1.7, 0.51, -0.2);
+  add(box(0.14, 0.62, 2.3, wallMat), 1.7, 2.46, -0.2);
+  add(box(0.16, 1.13, 0.16, trimMat), 1.7, 1.585, -1.27);
+  add(box(0.16, 1.13, 0.16, trimMat), 1.7, 1.585, 0.87);
+  const sideGlass = box(0.04, 1.13, 1.98, glassMat);
+  sideGlass.castShadow = false; sideGlass.renderOrder = 5;
+  add(sideGlass, 1.7, 1.585, -0.2, 'keeper');
+
+  // Dinding depan: panel bawah, header, pilar, jendela kaca loket lebar
+  add(box(3.4, 0.78, 0.14, trimMat), 0, 0.39, 0.95); // v1.6 panel bawah lebih rendah, jendela lebih besar
+  add(box(3.4, 0.12, 0.16, creamMat), 0, 0.78, 0.95);
+  add(box(3.4, 0.34, 0.14, wallMat), 0, 2.6, 0.95); // v1.6 header tipis
+  [-1.58, 1.58].forEach((x) => add(box(0.26, 2.77, 0.18, trimMat), x, 1.385, 0.95));
+  const frontGlass = box(3.05, 1.62, 0.04, glassMat); // v1.6 kaca loket besar
+  frontGlass.castShadow = false; frontGlass.renderOrder = 5;
+  add(frontGlass, 0, 1.62, 0.95, 'keeper');
+  [-1.02, 1.02].forEach((x) => add(box(0.06, 1.62, 0.06, trimMat), x, 1.62, 0.95)); // v1.6 mullion ke tepi
+  add(box(3.05, 0.06, 0.06, trimMat), 0, 2.42, 0.95);
+  const shine = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 1.05),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, depthWrite: false }));
+  shine.rotation.z = 0.5; shine.renderOrder = 6;
+  add(shine, 1.02, 1.58, 0.98, 'keeper').castShadow = false;
+  // Lubang bicara (speaker grille) + nampan slot tiket di kaca
+  const grille = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 8, 18),
+    mat(0x334155, 0.4, 0.6));
+  add(grille, 1.08, 1.42, 0.99);
+  add(box(0.62, 0.05, 0.3, mat(0x64748b, 0.35, 0.7)), 0, 1.05, 1.02);
+  // Papan BUKA menggantung di kaca
+  const openSign = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.3, 0.04),
+    new THREE.MeshStandardMaterial({
+      map: makeSignTexture('BUKA', '', '#15803d', '#ffffff'), roughness: 0.55
+    }));
+  add(openSign, -1.12, 1.86, 0.99);
+
+  // Counter shelf luar (penumpang) + meja kerja dalam (Amel)
+  add(box(3.25, 0.09, 0.44, creamMat), 0, 1.045, 1.16);
+  [-1.35, 1.35].forEach((x) => add(box(0.09, 0.32, 0.09, trimMat), x, 0.86, 1.28));
+  add(box(2.7, 0.08, 0.58, woodMat), 0, 1.0, 0.6);
+  add(box(2.7, 0.85, 0.08, trimMat), 0, 0.55, 0.86);
+  // Di meja Amel: buku tiket, tumpukan tiket, bantalan stempel, monitor
+  add(box(0.42, 0.05, 0.3, mat(0x2563eb, 0.7)), -0.48, 1.07, 0.58);
+  add(box(0.34, 0.09, 0.24, mat(0xfef08a, 0.7)), 0.52, 1.09, 0.6);
+  add(box(0.3, 0.04, 0.22, mat(0xef4444, 0.65)), 0.12, 1.06, 0.66);
+  add(box(0.62, 0.42, 0.05, mat(0x111827, 0.45)), -1.08, 1.32, 0.52);
+  add(box(0.09, 0.22, 0.09, mat(0x374151, 0.5)), -1.08, 1.1, 0.52);
+  add(box(0.5, 0.03, 0.18, mat(0xe5e7eb, 0.6)), -1.08, 1.06, 0.72);
+  // Kursi petugas di belakang Amel
+  add(box(0.52, 0.08, 0.48, mat(0x7c2d12, 0.8)), 0, 0.52, -0.62);
+  add(box(0.52, 0.62, 0.08, mat(0x7c2d12, 0.8)), 0, 0.9, -0.86);
+  [-0.2, 0.2].forEach((x) => add(box(0.07, 0.52, 0.07, woodMat), x, 0.26, -0.62));
+
+  // Atap ruangan + genteng + talang + fascia papan LOKET + lampu plafon dalam
+  const roof = add(box(3.85, 0.16, 2.6, roofMat), 0, 2.85, -0.34);
+  roof.castShadow = false; // jangan gelapkan interior loket
+  add(box(4.02, 0.14, 2.74, roofMat), 0, 2.98, -0.34); // lapisan genteng atas
+  add(box(4.04, 0.08, 0.12, mat(0x94a3b8, 0.35, 0.78)), 0, 2.8, 1.02); // talang depan
+  add(box(3.85, 0.12, 0.14, trimMat), 0, 2.74, 0.98);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.58, 0.09),
+    new THREE.MeshStandardMaterial({
+      map: makeSignTexture('LOKET', 'AMEL • TIKET & CURHAT', st.signBg, st.signFg),
+      roughness: 0.55
+    }));
+  add(sign, 0, 2.46, 1.05);
+  const lampDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.07, 14),
+    mat(0xfef08a, 0.3, 0.1, 0xfde047, 0.95));
+  add(lampDisc, 0, 2.72, -0.1);
+  const interiorLight = new THREE.PointLight(0xffe6b8, 26, 9, 1.7); // v1.6 interior lebih terang
+  interiorLight.position.set(0, 2.3, 0.45);
+  booth.add(interiorLight);
+
+  group.add(booth);
+  return booth;
+}
+
 /**
  * Membangun visual stasiun sesuai Level 0 - 7.
  * Mengembalikan Group + referensi bel & objek interaktif untuk animasi.
@@ -359,24 +505,19 @@ export function buildStationForLevel(level, envRef) {
 
     // Bantalan stempel & buku tiket
     const ledger = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.26), mat(0x2563eb, 0.7));
-    ledger.position.set(-0.42, y + 0.02, z);
+    ledger.position.set(x - 1.15, y + 0.02, z);
     ledger.userData.interactType = 'booth';
     group.add(ledger);
   };
 
   // === LEVEL 0: TANAH KOSONG ===
   if (level === 0) {
-    // Peti kayu darurat sebagai meja loket
-    const crate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.82, 0.8), mat(0x92400e, 0.88));
-    crate.position.set(0, 0.41, 0.2);
-    crate.castShadow = true;
-    crate.receiveShadow = true;
-    crate.userData.interactType = 'booth';
-    group.add(crate);
+    // v1.5.1 ruang loket kayu sederhana, Amel di dalam
+    buildTicketOffice(level, group);
 
     // Papan kayu miring "CALON STASIUN DODO"
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.2, 8), mat(0x78350f, 0.9));
-    pole.position.set(-1.6, 1.1, 0.3);
+    pole.position.set(-2.7, 1.1, 0.7);
     pole.castShadow = true;
     const signBoard = new THREE.Mesh(
       new THREE.BoxGeometry(2.1, 0.72, 0.09),
@@ -385,7 +526,7 @@ export function buildStationForLevel(level, envRef) {
         roughness: 0.75
       })
     );
-    signBoard.position.set(-1.6, 1.95, 0.36);
+    signBoard.position.set(-2.7, 1.95, 0.76);
     signBoard.rotation.z = -0.05;
     signBoard.castShadow = true;
     group.add(pole, signBoard);
@@ -402,52 +543,13 @@ export function buildStationForLevel(level, envRef) {
       group.add(stake);
     });
 
-    addInteractiveBellAndStamp(0.45, 0.82, 0.25);
+    addInteractiveBellAndStamp(0.68, 1.09, 1.16);
   }
 
-  // === LEVEL 1+: LOKET SEDERHANA ===
+  // === LEVEL 1-3: RUANG LOKET BERDINDING (v1.5.1) ===
   if (level >= 1 && level < 4) {
-    // Kios loket kayu + atap kanopi
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.95, 1.0), mat(0x0f766e, 0.7));
-    desk.position.set(0, 0.48, 0.2);
-    desk.castShadow = true;
-    desk.receiveShadow = true;
-    desk.userData.interactType = 'booth';
-
-    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.2), mat(0xfef3c7, 0.6));
-    counterTop.position.set(0, 0.98, 0.22);
-    counterTop.castShadow = true;
-    counterTop.userData.interactType = 'booth';
-    group.add(desk, counterTop);
-
-    // Tiang kios & atap seng warna-warni
-    [-1.15, 1.15].forEach((px) => {
-      const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 0.14), mat(0x92400e, 0.8));
-      p1.position.set(px, 1.25, -0.35);
-      p1.castShadow = true;
-      const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.35, 0.12), mat(0x92400e, 0.8));
-      p2.position.set(px, 1.18, 0.65);
-      p2.castShadow = true;
-      group.add(p1, p2);
-    });
-
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.14, 1.8), mat(0xef4444, 0.55));
-    roof.position.set(0, 2.5, 0.15);
-    roof.rotation.x = 0.12;
-    roof.castShadow = true;
-    group.add(roof);
-
-    const sign = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 0.55, 0.08),
-      new THREE.MeshStandardMaterial({
-        map: makeSignTexture('SOBULJOU', 'LOKET AMEL • TIKET & CURHAT', '#0f766e', '#fef08a'),
-        roughness: 0.6
-      })
-    );
-    sign.position.set(0, 2.85, 0.8);
-    group.add(sign);
-
-    addInteractiveBellAndStamp(0.65, 1.03, 0.28);
+    buildTicketOffice(level, group);
+    addInteractiveBellAndStamp(0.68, 1.09, 1.16);
   }
 
   // === LEVEL 2+: PERON PENUMPANG ===
@@ -463,7 +565,7 @@ export function buildStationForLevel(level, envRef) {
       new THREE.BoxGeometry(15.8, 0.03, 0.22),
       level >= 7 ? mat(0x22d3ee, 0.3, 0.2, 0x06b6d4, 0.9) : mat(0xfacc15, 0.6)
     );
-    safetyLine.position.set(0, 0.37, -4.35);
+    safetyLine.position.set(0, 0.37, -4.55); // v1.5 garis kuning desain Shin
     group.add(safetyLine);
 
     // Bangku tunggu peron
@@ -496,25 +598,30 @@ export function buildStationForLevel(level, envRef) {
     ballast.receiveShadow = true;
     group.add(ballast);
 
-    // Bantalan rel kayu/beton
+    // Bantalan rel kayu/beton (InstancedMesh: 1 draw call untuk semua 59 bantalan)
     const sleeperMat = level >= 7 ? mat(0x0f172a, 0.5) : mat(0x451a03, 0.9);
     const sleeperGeo = new THREE.BoxGeometry(0.28, 0.12, 2.0);
-    for (let x = -32; x <= 32; x += 1.1) {
-      const sleeper = new THREE.Mesh(sleeperGeo, sleeperMat);
-      sleeper.position.set(x, 0.14, -5.8);
-      group.add(sleeper);
+    const sleeperCount = 59;
+    const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperCount);
+    const sm = new THREE.Matrix4();
+    let si = 0;
+    for (let x = -32; x <= 32 && si < sleeperCount; x += 1.1) {
+      sm.makeTranslation(x, 0.14, -5.8);
+      sleepers.setMatrixAt(si++, sm);
     }
+    sleepers.count = si;
+    group.add(sleepers);
 
-    // Sepasang rel baja / rel neon maglev
+    // Sepasang rel baja mengkilap / rel neon maglev
     const railMat =
       level >= 7
-        ? mat(0x38bdf8, 0.2, 0.9, 0x0ea5e9, 0.7)
-        : mat(0xcbd5e1, 0.3, 0.88);
-    const railGeo = new THREE.BoxGeometry(72, 0.12, 0.12);
+        ? mat(0x38bdf8, 0.16, 0.94, 0x0ea5e9, 0.75)
+        : mat(0xdbe4ee, 0.16, 0.96);
+    const railGeo = new THREE.BoxGeometry(72, 0.14, 0.13);
     const railFront = new THREE.Mesh(railGeo, railMat);
-    railFront.position.set(0, 0.24, -5.25);
+    railFront.position.set(0, 0.25, -5.25);
     const railBack = new THREE.Mesh(railGeo, railMat);
-    railBack.position.set(0, 0.24, -6.35);
+    railBack.position.set(0, 0.25, -6.35);
     group.add(railFront, railBack);
 
     // Tiang sinyal kereta api
@@ -541,16 +648,8 @@ export function buildStationForLevel(level, envRef) {
     const wallMat = mat(wallColor, isFuturistic ? 0.35 : 0.72, isFuturistic ? 0.25 : 0.05);
     const trimMat = mat(trimColor, 0.45, isFuturistic ? 0.6 : 0.2, isFuturistic ? 0x06b6d4 : 0x000000, isFuturistic ? 0.45 : 0);
 
-    // Meja loket modern di tengah
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.0, 1.1), trimMat);
-    counter.position.set(0, 0.5, 0.2);
-    counter.castShadow = true;
-    counter.userData.interactType = 'booth';
-
-    const topSlab = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.25), wallMat);
-    topSlab.position.set(0, 1.04, 0.22);
-    topSlab.userData.interactType = 'booth';
-    group.add(counter, topSlab);
+    // v1.5.1 ruang loket modern di tengah, Amel di dalam di balik kaca
+    buildTicketOffice(level, group);
 
     // Sayap bangunan kiri & kanan (memberi ruang terbuka di tengah untuk Amel & penumpang)
     const wingWidth = isCity ? 4.4 : 3.2;
@@ -654,7 +753,7 @@ export function buildStationForLevel(level, envRef) {
       });
     }
 
-    addInteractiveBellAndStamp(0.85, 1.1, 0.3);
+    addInteractiveBellAndStamp(0.68, 1.09, 1.16);
   }
 
   return {
@@ -687,6 +786,15 @@ export class TrainController {
     this.speed = 0;
     this.visible = false;
     this.onHornCallback = null;
+    // v1.5 pintu/kursi/boarding tersinkron penumpang
+    this.doors = []; // {id, carX, leaves:[mesh,mesh], open:0}
+    this.doorTarget = 0;
+    this.passengersWaiting = 0;
+    this.canDepart = null; // () => bool dari GameEngine
+    this.onBoardingStart = null;
+    this.onDeparted = null;
+    this._departedFired = false;
+    this.boardingElapsed = 0;
   }
 
   setStationLevel(level) {
@@ -720,6 +828,7 @@ export class TrainController {
     const bodyMat = mat(primaryColor, isMaglev ? 0.25 : 0.45, 0.35);
     const accentMat = mat(accentColor, 0.35, 0.4, isMaglev ? 0x06b6d4 : 0x000000, isMaglev ? 0.85 : 0);
     const windowMat = mat(0xbae6fd, 0.15, 0.2, isMaglev ? 0x38bdf8 : 0x000000, isMaglev ? 0.35 : 0);
+    windowMat.transparent = true; windowMat.opacity = 0.26; windowMat.depthWrite = false; // v1.5.2 kaca lebih jernih: penumpang duduk terbaca jelas
     const darkMat = mat(0x1e293b, 0.6, 0.5);
 
     // Lokomotif (menghadap +X saat melaju dari kiri ke kanan)
@@ -763,24 +872,91 @@ export class TrainController {
     loco.add(chassis, cabin, nose, stripe, headlight);
     this.group.add(loco);
 
-    // 2 Gerbong Penumpang
-    [-1.4, -7.0].forEach((cx) => {
+    // 2 Gerbong Penumpang (v1.5: 2 pintu geser + 4 kursi per gerbong)
+    this.doors = [];
+    [-1.4, -7.0].forEach((cx, carIdx) => {
       const car = new THREE.Group();
       car.position.set(cx, 0, 0);
 
       const cChassis = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.3, 1.7), darkMat);
       cChassis.position.y = 0.4;
-      const cBody = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.38, 1.62), bodyMat);
-      cBody.position.y = 1.22;
-      cBody.castShadow = true;
+      // v1.5.2 badan gerbong berongga: panel bawah + panel atas/atap + dinding
+      // ujung + dinding belakang saja. Dulu kotak solid menelan penumpang
+      // duduk sehingga tidak terlihat dari peron (catatan Shin).
+      const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.62, 1.62), bodyMat);
+      lowerPanel.position.y = 0.84; lowerPanel.castShadow = true;
+      const upperPanel = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.3, 1.62), bodyMat);
+      upperPanel.position.y = 1.82; upperPanel.castShadow = true;
+      const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.12, 1.78), accentMat);
+      roofPanel.position.y = 2.02;
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.38, 0.1), mat(0x334155, 0.9));
+      backWall.position.set(0, 1.22, -0.76);
+      car.add(lowerPanel, upperPanel, roofPanel, backWall);
+      [-2.36, 2.36].forEach((ex) => {
+        const endWall = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.38, 1.62), bodyMat);
+        endWall.position.set(ex, 1.22, 0); car.add(endWall);
+      });
+      // Pilar jendela sisi peron di antara kursi/pintu
+      [-2.3, -1.08, 0, 1.08, 2.3].forEach((px) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.08), bodyMat);
+        pillar.position.set(px, 1.42, 0.8); car.add(pillar);
+      });
 
       const cStripe = new THREE.Mesh(new THREE.BoxGeometry(4.86, 0.2, 1.66), accentMat);
       cStripe.position.y = 0.95;
 
-      const winStrip = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.48, 1.68), windowMat);
-      winStrip.position.y = 1.42;
+      const winStrip = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.64, 0.05), windowMat);
+      winStrip.position.set(0, 1.4, 0.81);
+      const winStripBack = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.55, 0.05), windowMat);
+      winStripBack.position.set(0, 1.42, -0.81);
 
-      car.add(cChassis, cBody, cStripe, winStrip);
+      car.add(cChassis, cStripe, winStrip, winStripBack);
+      // Lantai interior + lampu plafon hangat agar penumpang duduk terbaca
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.08, 1.5), mat(0x475569, 0.9));
+      floor.position.y = 0.58; car.add(floor);
+      const cabinLight = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.05, 0.3),
+        mat(0xfef3c7, 0.3, 0.1, 0xfde68a, 1.2));
+      cabinLight.position.set(0, 1.66, 0.1); car.add(cabinLight);
+      const seatMat = mat(0x0f766e, 0.8);
+      [-1.6, -0.55, 0.55, 1.6].forEach((sx) => {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.58), seatMat);
+        seat.position.set(sx, 0.8, 0.38);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.12), seatMat);
+        back.position.set(sx, 1.16, 0.1);
+        car.add(seat, back);
+      });
+      // Pintu geser sisi peron (+z lokal): lubang gelap + 2 daun geser
+      [-1.6, 1.6].forEach((dx, doorIdx) => {
+        const hole = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.3, 0.06), mat(0x0b1120, 0.95));
+        hole.position.set(dx, 1.18, 0.82);
+        car.add(hole);
+        const leaves = [-1, 1].map((side) => {
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.3, 0.07), accentMat);
+          leaf.position.set(dx + side * 0.23, 1.18, 0.86);
+          leaf.userData.baseX = dx + side * 0.23;
+          leaf.userData.side = side;
+          car.add(leaf);
+          return leaf;
+        });
+        this.doors.push({ id: carIdx * 2 + doorIdx, carX: cx, doorX: cx + dx, leaves, open: 0 });
+      });
+      // Bogie + roda baja menapak di atas rel (y=0.32 lokal ~ permukaan rel)
+      const bogieMat = mat(0x1e293b, 0.55, 0.72);
+      const wheelMat = mat(0x64748b, 0.28, 0.9);
+      const wheelGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.1, 14);
+      [-1.55, 1.55].forEach((bx) => {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 1.28), bogieMat);
+        frame.position.set(bx, 0.38, 0);
+        car.add(frame);
+        [-0.36, 0.36].forEach((wx) => {
+          [-0.56, 0.56].forEach((wz) => {
+            const w = new THREE.Mesh(wheelGeo, wheelMat);
+            w.rotation.x = Math.PI / 2;
+            w.position.set(bx + wx, 0.26, wz);
+            car.add(w);
+          });
+        });
+      });
       this.group.add(car);
     });
 
@@ -789,15 +965,30 @@ export class TrainController {
     });
   }
 
+  openDoors() { this.doorTarget = 1; }
+  closeDoors() { this.doorTarget = 0; }
+  get doorsOpen() { return this.doors.length > 0 && this.doors.every((d) => d.open > 0.85); } // v1.6 ambang pintu lebih longgar
+  get doorsClosed() { return this.doors.every((d) => d.open < 0.05); }
+  // Pintu dunia: gerbong depan x -3,0/0,2 ; belakang -8,6/-5,4 ; ambang z -5,0
+  getDoorWorldPosition(doorId) {
+    const d = this.doors[doorId] || this.doors[0];
+    return { x: this.group.position.x + (d ? d.doorX : 0), z: -5.0 };
+  }
+  // Posisi lokal kursi di train.group (penumpang di-attach saat naik)
+  getSeatLocalPosition(seatId) {
+    const carX = seatId < 4 ? -1.4 : -7.0;
+    const sx = [-1.6, -0.55, 0.55, 1.6][seatId % 4];
+    return { x: carX + sx, y: 0.34, z: 0.4 }; // v1.5.2 kepala penumpang sejajar kaca jendela
+  }
+
   triggerArrival() {
     if (!this.visible) return;
     if (this.state === 'IDLE') {
       this.group.position.x = -38;
       this.state = 'ARRIVING';
       this.speed = 15;
-    } else if (this.state === 'BOARDING') {
-      this.state = 'DEPARTING';
-      this.speed = 2;
+    } else if (this.state === 'BOARDING' || this.state === 'DOORS_CLOSING') {
+      // v1.5 kereta tidak berangkat paksa saat penumpang naik; klakson saja
       if (this.onHornCallback) this.onHornCallback();
     }
   }
@@ -808,10 +999,15 @@ export class TrainController {
     // Efek melayang halus jika Maglev
     this.group.position.y = this.currentTier === 2 ? 0.45 + Math.sin(elapsed * 4) * 0.08 : 0.26;
 
+    // Animasi daun pintu geser
+    for (const d of this.doors) {
+      d.open += Math.sign(this.doorTarget - d.open) * Math.min(Math.abs(this.doorTarget - d.open), dt * 2.6); // v1.6 pintu membuka lebih cepat
+      for (const leaf of d.leaves) leaf.position.x = leaf.userData.baseX + leaf.userData.side * d.open * 0.44;
+    }
     if (this.state === 'IDLE') {
-      // Otomatis memanggil kereta datang berkala
+      // Otomatis memanggil kereta; lebih cepat bila penumpang bertiket menunggu
       this.boardTimer += dt;
-      if (this.boardTimer > 4.5) {
+      if (this.boardTimer > (this.passengersWaiting > 0 ? 1.2 : 4.5)) {
         this.boardTimer = 0;
         this.triggerArrival();
       }
@@ -825,25 +1021,42 @@ export class TrainController {
       if (this.group.position.x >= -0.05) {
         this.group.position.x = 0;
         this.state = 'BOARDING';
-        this.boardTimer = 6.0;
+        this.boardingElapsed = 0;
+        this._departedFired = false;
+        this.openDoors();
         if (this.onHornCallback) this.onHornCallback();
+        if (this.onBoardingStart) this.onBoardingStart();
       }
       return { statusText: 'Kereta tiba di peron!' };
     }
 
     if (this.state === 'BOARDING') {
-      this.boardTimer -= dt;
-      if (this.boardTimer <= 0) {
+      this.boardingElapsed += dt;
+      // Berangkat hanya setelah semua berkursi naik (canDepart), min 3d, maks 30d
+      const ready = this.canDepart ? this.canDepart() : true;
+      if (this.boardingElapsed > 3 && (ready || this.boardingElapsed > 30)) { // v1.5.2 cap 30d: HP lambat tidak memaksa berangkat
+        this.state = 'DOORS_CLOSING';
+        this.closeDoors();
+      }
+      return { statusText: this.passengersWaiting > 0 ? 'Penumpang naik kereta...' : 'Pintu kereta terbuka' };
+    }
+
+    if (this.state === 'DOORS_CLOSING') {
+      if (this.doorsClosed) {
         this.state = 'DEPARTING';
         this.speed = 1.5;
         if (this.onHornCallback) this.onHornCallback();
       }
-      return { statusText: `Naik penumpang (${Math.ceil(Math.max(0, this.boardTimer))}d)` };
+      return { statusText: 'Pintu ditutup, kereta siap berangkat' };
     }
 
     if (this.state === 'DEPARTING') {
       this.speed = Math.min(24, this.speed + dt * 9.5);
       this.group.position.x += this.speed * dt;
+      if (this.group.position.x > 18 && !this._departedFired) {
+        this._departedFired = true;
+        if (this.onDeparted) this.onDeparted();
+      }
       if (this.group.position.x > 40) {
         this.state = 'IDLE';
         this.boardTimer = 0;
@@ -912,4 +1125,67 @@ export class ParticlePool {
       }
     }
   }
+}
+
+
+/**
+ * v1.5 Scaffold + material + modul tahap pembangunan tukang.
+ * setStage(progress): 0..1 menampilkan fondasi/rangka/dinding/finishing.
+ */
+export function buildConstructionSite() {
+  const group = new THREE.Group();
+  const wood = mat(0xb45309, 0.85), poleM = mat(0xf97316, 0.45, 0.35), // v1.5.2 scaffold oranye mencolok
+    stone = mat(0x78716c, 0.95), wallM = mat(0xfef3c7, 0.8), roofM = mat(0xdc2626, 0.6);
+  const stages = [[], [], [], []];
+  const add = (stage, mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.visible = false; group.add(mesh); stages[stage].push(mesh); return mesh; };
+  // Fondasi: batu + tiang sudut
+  [[-2.6,-1.2],[2.6,-1.2],[-2.6,1.2],[2.6,1.2],[0,-1.3],[0,1.3]].forEach(([x,z]) =>
+    add(0, new THREE.Mesh(new THREE.BoxGeometry(0.7,0.45,0.7), stone), x, 0.22, z));
+  // Scaffold dua sisi
+  [-3.1, 3.1].forEach((x) => [-1.3, 0, 1.3].forEach((z) =>
+    add(0, new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,3.6,8), poleM), x, 1.8, z)));
+  [-3.1, 3.1].forEach((x) => [1.6, 3.1].forEach((y) => {
+    add(0, new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,2.9), poleM), x, y, 0);
+    // Papan platform scaffold tempat tukang bekerja
+    add(0, new THREE.Mesh(new THREE.BoxGeometry(0.55,0.08,2.9), wood), x, y + 0.08, 0);
+  }));
+  // Palang depan-belakang + brace diagonal + jaring pengaman oranye transparan
+  [-1.35, 1.35].forEach((z) => [1.6, 3.1].forEach((y) =>
+    add(0, new THREE.Mesh(new THREE.BoxGeometry(6.3,0.1,0.1), poleM), 0, y, z)));
+  [-3.1, 3.1].forEach((x) => {
+    const brace = add(0, new THREE.Mesh(new THREE.BoxGeometry(0.08,3.6,0.08), poleM), x, 1.8, 0);
+    brace.rotation.x = 0.62;
+    const net = add(0, new THREE.Mesh(new THREE.BoxGeometry(0.03,1.5,2.7),
+      new THREE.MeshStandardMaterial({ color: 0xfb923c, transparent: true, opacity: 0.32, depthWrite: false })), x, 2.35, 0);
+  });
+  // Rangka: tiang + balok atap
+  [[-2.6,-1.2],[2.6,-1.2],[-2.6,1.2],[2.6,1.2]].forEach(([x,z]) =>
+    add(1, new THREE.Mesh(new THREE.BoxGeometry(0.18,3.0,0.18), wood), x, 1.5, z));
+  [-1.2, 1.2].forEach((z) => add(1, new THREE.Mesh(new THREE.BoxGeometry(5.6,0.18,0.18), wood), 0, 3.05, z));
+  // Dinding + atap panel
+  add(2, new THREE.Mesh(new THREE.BoxGeometry(5.4,2.2,0.14), wallM), 0, 1.5, -1.25);
+  [-2.65, 2.65].forEach((x) => add(2, new THREE.Mesh(new THREE.BoxGeometry(0.14,2.2,2.5), wallM), x, 1.5, 0));
+  const roof = add(2, new THREE.Mesh(new THREE.BoxGeometry(5.9,0.14,3.1), roofM), 0, 3.35, 0);
+  roof.rotation.x = 0.08;
+  // Finishing: papan nama + lampu
+  const sign = add(3, new THREE.Mesh(new THREE.BoxGeometry(2.4,0.55,0.08),
+    new THREE.MeshStandardMaterial({ map: makeSignTexture('SOBULJOU','SEGERA DIBUKA','#0f766e','#fef08a'), roughness: 0.6 })), 0, 2.75, 1.35);
+  [-2.2, 2.2].forEach((x) => add(3, new THREE.Mesh(new THREE.SphereGeometry(0.17,10,10),
+    mat(0xfef08a,0.2,0.1,0xfde047,0.9)), x, 2.35, 1.35));
+  // Tumpukan material (selalu tampil selama konstruksi)
+  const pile = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.08,0.3), wood);
+    plank.position.set(4.3, 0.1 + i * 0.1, 1.9 + (i % 2) * 0.12);
+    plank.rotation.y = 0.25;
+    pile.add(plank);
+  }
+  group.add(pile);
+  return {
+    group,
+    setProgress(progress) {
+      const bounds = [0, 0.25, 0.55, 0.8];
+      stages.forEach((meshes, i) => meshes.forEach((m) => { m.visible = progress >= bounds[i]; }));
+    }
+  };
 }

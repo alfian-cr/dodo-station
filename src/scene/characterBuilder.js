@@ -258,6 +258,7 @@ function buildBaseCharacter({
     leftLegPivot,
     rightLegPivot,
     shirtMat,
+    blobShadow,
     state: 'idle',
     animTimer: 0,
     seed: Math.random() * 10
@@ -465,6 +466,217 @@ export function createKeeperCharacter() {
   return keeper;
 }
 
+// v1.5 Tukang Sobuljou: helm kuning, rompi oranye, celana cokelat, papan kayu.
+export function createBuilderCharacter() {
+  const b = buildBaseCharacter({
+    skinColor: 0xd19462, shirtColor: 0xf97316, pantsColor: 0x713f12,
+    hairColor: 0x18181b, isKeeper: false, accessory: 'none'
+  });
+  const helmetMat = makeMat(0xfacc15, 0.45);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), helmetMat);
+  dome.position.y = 0.42; dome.castShadow = true;
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.045, 16), helmetMat);
+  brim.position.y = 0.42;
+  b.headPivot.add(dome, brim);
+  // Rompi keselamatan garis reflektif
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.34), makeMat(0xfde047, 0.5));
+  stripe.position.y = 1.05;
+  b.bodyPivot.add(stripe);
+  // Papan kayu di bahu (tampil saat state carry)
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.24), makeMat(0xb45309, 0.85));
+  plank.position.set(0.25, 1.52, -0.1); plank.rotation.z = 0.1;
+  plank.visible = false;
+  b.bodyPivot.add(plank);
+  b.plank = plank;
+  // Palu di tangan kanan (tampil saat hammer)
+  const hammer = new THREE.Group();
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 6), makeMat(0x92400e, 0.8));
+  const headM = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.09), makeMat(0x64748b, 0.4, 0.6));
+  headM.position.y = 0.24;
+  hammer.add(handle, headM);
+  hammer.position.set(0, -0.62, 0.1); hammer.rotation.x = Math.PI / 2.4;
+  hammer.visible = false;
+  b.rightArmPivot.add(hammer);
+  b.hammer = hammer;
+  b.isBuilder = true;
+  return b;
+}
+
+// v1.5 Petugas lingkaran Sobuljou: Shin sinyal, Wulan informasi, Inoo kepala stasiun.
+const OFFICER_STYLES = {
+  shin: { shirt: 0x2563eb, pants: 0x1e293b, cap: 0x1d4ed8 },
+  wulan: { shirt: 0xec4899, pants: 0x334155, cap: 0xdb2777 },
+  inoo: { shirt: 0x7c3aed, pants: 0x1e293b, cap: 0x5b21b6 }
+};
+export function createOfficerCharacter(role) {
+  const st = OFFICER_STYLES[role] || OFFICER_STYLES.shin;
+  const hairCol = role === 'wulan' ? 0x2d1b12 : (role === 'ratna' ? 0x1e1b24 : 0x18181b);
+  const o = buildBaseCharacter({
+    skinColor: 0xf5cfa0, shirtColor: st.shirt, pantsColor: st.pants,
+    hairColor: hairCol, isKeeper: false, accessory: 'none'
+  });
+  // Rambut perempuan rapi di bawah topi dinas (ponytail + sisi wajah)
+  const hairMat = makeMat(hairCol, 0.85);
+  const ponytail = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.24, 5, 10), hairMat);
+  ponytail.position.set(0, 0.16, -0.27); ponytail.rotation.x = 0.28;
+  const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.14), hairMat);
+  sideL.position.set(-0.23, 0.16, 0.04);
+  const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.14), hairMat);
+  sideR.position.set(0.23, 0.16, 0.04);
+  // Pita/alis/bulu mata tipis agar ekspresi wajah jelas
+  const lashMat = makeMat(0x0f172a, 0.7);
+  [-0.105, 0.105].forEach((ex) => {
+    const lash = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.02), lashMat);
+    lash.position.set(ex, 0.295, 0.23);
+    o.headPivot.add(lash);
+  });
+  // Topi dinas + badge emas + rambut
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.15, 14), makeMat(st.cap, 0.6));
+  cap.position.y = 0.5;
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.22), makeMat(0x111827, 0.5));
+  visor.position.set(0, 0.44, 0.24);
+  o.headPivot.add(cap, visor, ponytail, sideL, sideR);
+  // Seragam perempuan: rok dinas + lis bawah + badge emas
+  const skirtMat = makeMat(st.pants, 0.75);
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 0.36, 12), skirtMat);
+  skirt.position.set(0, 0.64, 0); skirt.castShadow = true;
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.37, 0.05, 12), makeMat(st.cap, 0.6));
+  hem.position.set(0, 0.48, 0);
+  const badge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.03), makeMat(0xfef08a, 0.4, 0.3));
+  badge.position.set(0.16, 1.12, 0.19);
+  o.bodyPivot.add(skirt, hem, badge);
+  o.skirt = skirt;
+  o.hem = hem;
+  o.props = {};
+  const addProp = (name, obj, parent = o.rightArmPivot) => {
+    obj.visible = false; parent.add(obj); o.props[name] = obj;
+  };
+  if (role === 'shin') {
+    // Bendera hijau sinyal
+    const flag = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 6), makeMat(0x92400e, 0.8));
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.32, 0.03), makeMat(0x22c55e, 0.7));
+    cloth.position.set(0.27, 0.28, 0);
+    flag.add(pole, cloth); flag.position.set(0, -0.55, 0.08);
+    addProp('flag', flag);
+    // Sapu cleaning service + confetti
+    const broom = new THREE.Group();
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 6), makeMat(0xb45309, 0.8));
+    stick.rotation.z = 0.5;
+    const brush = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.1), makeMat(0xfacc15, 0.85));
+    brush.position.set(0.3, -0.58, 0);
+    broom.add(stick, brush); broom.position.set(0, -0.6, 0.15);
+    addProp('sweep', broom);
+  } else if (role === 'wulan') {
+    // Papan tujuan kecil
+    const board = new THREE.Group();
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.05), makeMat(0x0f766e, 0.6));
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.3, 4), makeMat(0xfef08a, 0.5));
+    arrow.rotation.z = -Math.PI / 2; arrow.position.set(0.12, 0, 0.05);
+    board.add(panel, arrow); board.position.set(0.15, -0.75, 0.22);
+    addProp('point', board);
+    // Balon kereta (badan + cerobong + roda)
+    const balloon = new THREE.Group();
+    const bodyB = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.34, 4, 10), makeMat(0xef4444, 0.45));
+    bodyB.rotation.z = Math.PI / 2;
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.18, 8), makeMat(0x38bdf8, 0.45));
+    chimney.position.set(0.22, 0.16, 0);
+    balloon.add(bodyB, chimney);
+    [-0.16, 0.16].forEach((x) => {
+      const wheel = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), makeMat(0xfacc15, 0.45));
+      wheel.position.set(x, -0.15, 0); balloon.add(wheel);
+    });
+    balloon.position.set(0, -0.85, 0.2);
+    addProp('balloon', balloon);
+  } else {
+    // Buku jadwal + stempel cap
+    const book = new THREE.Group();
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.38), makeMat(0x5b21b6, 0.6));
+    const pages = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.34), makeMat(0xffffff, 0.7));
+    pages.position.y = 0.05;
+    book.add(cover, pages); book.position.set(-0.1, -0.72, 0.22);
+    addProp('schedule', book, o.leftArmPivot);
+    // Peluit
+    const whistle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.07), makeMat(0xfacc15, 0.35, 0.5));
+    whistle.position.set(0, 0.02, 0.3);
+    addProp('whistle', whistle, o.headPivot);
+    // Koper raksasa lost and found
+    const suitcase = new THREE.Group();
+    const caseBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.95, 0.72), makeMat(0xb45309, 0.7));
+    caseBody.position.y = -0.15;
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.3), makeMat(0x451a03, 0.6));
+    handle.position.y = 0.45;
+    const sticker = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.3), makeMat(0xf472b6, 0.6));
+    sticker.position.y = 0.05;
+    suitcase.add(caseBody, handle, sticker);
+    suitcase.position.set(0.42, -0.35, 0.1);
+    addProp('lostfound', suitcase, o.bodyPivot);
+  }
+  o.isOfficer = role;
+  return o;
+}
+
+// v1.6.2 prop hukuman lucu untuk penumpang yang ditolak, tampil selama
+// fase PUNISHED: sapu cleaning service, balon badut, koper raksasa.
+export function attachPunishmentProp(char, state) {
+  if (!char || char.props?.[state]) return;
+  char.props = char.props || {};
+  let prop = null;
+  if (state === 'sweep') {
+    prop = new THREE.Group();
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 6), makeMat(0xb45309, 0.8));
+    stick.rotation.z = 0.5;
+    const brush = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.1), makeMat(0xfacc15, 0.85));
+    brush.position.set(0.3, -0.58, 0);
+    prop.add(stick, brush); prop.position.set(0, -0.6, 0.15);
+    char.rightArmPivot.add(prop);
+  } else if (state === 'balloon') {
+    prop = new THREE.Group();
+    const bodyB = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.34, 4, 10), makeMat(0xef4444, 0.45));
+    bodyB.rotation.z = Math.PI / 2;
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.18, 8), makeMat(0x38bdf8, 0.45));
+    chimney.position.set(0.22, 0.16, 0);
+    prop.add(bodyB, chimney);
+    [-0.16, 0.16].forEach((x) => {
+      const wheel = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), makeMat(0xfacc15, 0.45));
+      wheel.position.set(x, -0.15, 0); prop.add(wheel);
+    });
+    prop.position.set(0, -0.85, 0.2);
+    char.rightArmPivot.add(prop);
+  } else if (state === 'lostfound') {
+    prop = new THREE.Group();
+    const caseBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.95, 0.72), makeMat(0xb45309, 0.7));
+    caseBody.position.y = -0.15;
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.3), makeMat(0x451a03, 0.6));
+    handle.position.y = 0.45;
+    const sticker = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.3), makeMat(0xf472b6, 0.6));
+    sticker.position.y = 0.05;
+    prop.add(caseBody, handle, sticker);
+    prop.position.set(0.42, -0.35, 0.1);
+    char.bodyPivot.add(prop);
+  }
+  if (prop) { prop.visible = false; char.props[state] = prop; }
+}
+
+// v1.7 prop gorengan (bakwan di kertas) tampil saat state snack
+export function attachGorenganProp(char) {
+  if (!char || char.props?.snack) return;
+  char.props = char.props || {};
+  const prop = new THREE.Group();
+  const paper = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.3, 8), makeMat(0xf5e6c8, 0.9));
+  paper.rotation.x = Math.PI;
+  prop.add(paper);
+  [[-0.07, 0.16, 0], [0.08, 0.18, 0.03], [0, 0.24, -0.04]].forEach(([x, y, z]) => {
+    const fritter = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 7), makeMat(0xd97706, 0.85));
+    fritter.scale.y = 0.65; fritter.position.set(x, y, z);
+    prop.add(fritter);
+  });
+  prop.position.set(0, -0.88, 0.22);
+  prop.visible = false;
+  char.rightArmPivot.add(prop);
+  char.props.snack = prop;
+}
+
 export function createPassengerCharacter() {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const accessories = ['none', 'cap', 'hijab', 'glasses', 'backpack', 'suitcase'];
@@ -482,9 +694,71 @@ export function createPassengerCharacter() {
   return passenger;
 }
 
+// v2.0.0 Mang Angkot: NPC pelanggan singgah. Pembeda: topi cokelat,
+// kemeja kotak-kotak (garis prosedural), handuk kecil di leher, kunci kontak
+// di tangan. Bukan petugas, bukan sopir yang bisa dimainkan.
+export function createMangAngkotCharacter() {
+  const m = buildBaseCharacter({
+    skinColor: 0xd19462, shirtColor: 0x0ea5e9, pantsColor: 0x44403c,
+    hairColor: 0x18181b, isKeeper: false, accessory: 'none'
+  });
+  const garisMat = makeMat(0xf8fafc, 0.7);
+  [-0.16, 0, 0.16].forEach((x) => {
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.66, 0.02), garisMat);
+    v.position.set(x, 1.02, 0.17); m.bodyPivot.add(v);
+  });
+  [0.86, 1.02, 1.18].forEach((y) => {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.045, 0.02), garisMat);
+    h.position.set(0, y, 0.17); m.bodyPivot.add(h);
+  });
+  const topiMat = makeMat(0x92400e, 0.75);
+  const topi = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.28, 0.16, 14), topiMat);
+  topi.position.y = 0.52; topi.castShadow = true;
+  const lidah = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, 0.24), topiMat);
+  lidah.position.set(0, 0.46, 0.26);
+  m.headPivot.add(topi, lidah);
+  const kumis = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.05), makeMat(0x292524, 0.85));
+  kumis.position.set(0, 0.16, 0.23);
+  m.headPivot.add(kumis);
+  const handukMat = makeMat(0xfacc15, 0.9);
+  [-0.14, 0.14].forEach((x) => {
+    const ujung = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.03), handukMat);
+    ujung.position.set(x, 1.12, 0.185); ujung.rotation.z = x < 0 ? 0.08 : -0.08;
+    m.bodyPivot.add(ujung);
+  });
+  const lingkar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 8, 16), handukMat);
+  lingkar.position.set(0, 1.34, 0.02); lingkar.rotation.x = Math.PI / 2.3;
+  m.bodyPivot.add(lingkar);
+  // Name-tag kecil terbaca di dada Mang Angkot
+  const ntCanvas = document.createElement('canvas'); ntCanvas.width = 128; ntCanvas.height = 48;
+  const ntc = ntCanvas.getContext('2d');
+  ntc.fillStyle = '#fef08a'; ntc.fillRect(0, 0, 128, 48);
+  ntc.strokeStyle = '#92400e'; ntc.lineWidth = 4; ntc.strokeRect(2, 2, 124, 44);
+  ntc.fillStyle = '#1c1917'; ntc.font = 'bold 26px sans-serif'; ntc.textAlign = 'center';
+  ntc.fillText('MANG', 64, 33);
+  const nameTag = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.09, 0.025),
+    new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(ntCanvas), roughness: 0.45 })
+  );
+  nameTag.position.set(-0.15, 1.15, 0.21);
+  m.bodyPivot.add(nameTag);
+  const kunci = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 14), makeMat(0xd6d3d1, 0.3, 0.8));
+  const batang = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.02), makeMat(0xa8a29e, 0.3, 0.8));
+  batang.position.y = -0.12;
+  kunci.add(ring, batang);
+  kunci.position.set(0, -0.66, 0.08);
+  m.rightArmPivot.add(kunci);
+  m.isMangAngkot = true;
+  m.root.traverse((obj) => { obj.userData.interactType = 'mangAngkot'; });
+  return m;
+}
+
 /**
  * Menggerakkan animasi karakter berdasarkan state saat ini.
  */
+function swingArm(t) { return Math.sin(t * 5) * 0.4; }
+
 export function updateCharacterAnimation(charObj, dt, elapsed) {
   if (!charObj) return;
   charObj.animTimer += dt;
@@ -554,6 +828,113 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
       mouthScaleY = 1.6;
       break;
     }
+    case 'sit': { // v1.5 duduk di kursi kereta
+      targetBodyY = -0.34;
+      targetLeftLegX = -1.45; targetRightLegX = -1.45;
+      targetLeftArmX = -0.35; targetRightArmX = -0.35;
+      targetHeadY = Math.sin(t * 1.3) * 0.12;
+      break;
+    }
+    case 'carry': { // tukang membawa papan
+      const swing = Math.sin(t * 8) * 0.5;
+      targetLeftLegX = swing; targetRightLegX = -swing;
+      targetLeftArmX = -2.4; targetRightArmX = -2.4;
+      targetBodyY = Math.abs(Math.sin(t * 8)) * 0.06;
+      break;
+    }
+    case 'hammer': {
+      targetRightArmX = -1.5 + Math.sin(t * 11) * 0.75;
+      targetLeftArmX = -0.5;
+      targetHeadX = 0.18;
+      targetBodyY = Math.sin(t * 11) * 0.03;
+      break;
+    }
+    case 'saw': {
+      targetRightArmX = -0.9 + Math.sin(t * 7) * 0.45;
+      targetLeftArmX = -0.9 - Math.sin(t * 7) * 0.2;
+      targetHeadX = 0.22;
+      break;
+    }
+    case 'paint': {
+      targetRightArmX = -1.7 + Math.sin(t * 5) * 0.5;
+      targetLeftArmX = -0.2;
+      targetHeadX = -0.08;
+      break;
+    }
+    case 'flag': { // Shin angkat bendera hijau
+      targetRightArmX = -2.7 + Math.sin(t * 8) * 0.4;
+      targetRightArmZ = 0.5;
+      targetBodyY = Math.abs(Math.sin(t * 6)) * 0.08;
+      mouthScaleY = 1.8;
+      break;
+    }
+    case 'sweep': { // Shin menyapu confetti
+      targetRightArmX = -0.8 + Math.sin(t * 6) * 0.5;
+      targetLeftArmX = -0.8 - Math.sin(t * 6) * 0.5;
+      targetHeadX = 0.3;
+      break;
+    }
+    case 'point': { // Wulan tunjuk papan tujuan
+      targetRightArmX = -1.55;
+      targetLeftArmX = -0.4;
+      targetHeadY = Math.sin(t * 3) * 0.1;
+      mouthScaleY = 1.7;
+      break;
+    }
+    case 'balloon': { // Wulan badut balon kereta
+      targetRightArmX = -1.1 + Math.sin(t * 10) * 0.45;
+      targetLeftArmX = -1.1 - Math.sin(t * 10) * 0.45;
+      targetBodyY = Math.abs(Math.sin(t * 8)) * 0.14;
+      mouthScaleY = 2.1;
+      break;
+    }
+    case 'schedule': { // Inoo cap jadwal
+      targetRightArmX = -1.2 + Math.sin(t * 9) * 0.55;
+      targetLeftArmX = -0.85;
+      targetHeadX = 0.2;
+      break;
+    }
+    case 'whistle': { // Inoo tiup peluit
+      targetRightArmX = -2.2;
+      targetLeftArmX = -0.3;
+      targetHeadX = -0.08;
+      mouthScaleY = 0.5;
+      break;
+    }
+    case 'lostfound': { // Inoo bawa koper raksasa
+      targetRightArmX = 0.25;
+      targetLeftArmX = -swingArm(t);
+      targetBodyY = Math.abs(Math.sin(t * 5)) * 0.04;
+      targetHeadX = 0.14;
+      break;
+    }
+    case 'shake': { // Amel geleng + tunjuk papan lain (ramah)
+      targetHeadY = Math.sin(t * 9) * 0.42;
+      targetRightArmX = -1.5;
+      targetLeftArmX = -0.3;
+      mouthScaleY = 1.4;
+      break;
+    }
+    case 'snack': { // v1.7 istirahat gorengan: tangan ke mulut bergantian, badan santai goyang
+      targetRightArmX = -2.05 + Math.sin(t * 3.2) * 0.35;
+      targetLeftArmX = -0.55 + Math.cos(t * 2.4) * 0.15;
+      targetBodyY = Math.abs(Math.sin(t * 2.4)) * 0.05;
+      targetHeadX = 0.08 + Math.sin(t * 3.2) * 0.06;
+      targetHeadY = Math.sin(t * 1.6) * 0.12;
+      mouthScaleY = 1 + Math.abs(Math.sin(t * 6.4)) * 1.3; // mengunyah
+      break;
+    }
+    case 'dance': { // gift joget: badan goyang, tangan bergantian ke atas
+      targetBodyY = Math.abs(Math.sin(t * 9)) * 0.16;
+      targetLeftArmX = -2.4 + Math.sin(t * 9) * 0.7;
+      targetRightArmX = -2.4 - Math.sin(t * 9) * 0.7;
+      targetLeftLegX = Math.sin(t * 9) * 0.35;
+      targetRightLegX = -Math.sin(t * 9) * 0.35;
+      targetHeadY = Math.sin(t * 4.5) * 0.3;
+      skirtSway = Math.sin(t * 9) * 0.12;
+      mouthScaleY = 2.0;
+      break;
+    }
     case 'idle':
     default: {
       targetBodyY = Math.sin(t * 2.2) * 0.02;
@@ -565,6 +946,11 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
     }
   }
 
+  if (charObj.props) {
+    for (const [name, obj] of Object.entries(charObj.props)) obj.visible = charObj.state === name;
+  }
+  if (charObj.plank) charObj.plank.visible = charObj.state === 'carry';
+  if (charObj.hammer) charObj.hammer.visible = charObj.state === 'hammer';
   const lerp = Math.min(1, dt * 12);
   charObj.bodyPivot.position.y += (targetBodyY - charObj.bodyPivot.position.y) * lerp;
   charObj.headPivot.rotation.x += (targetHeadX - charObj.headPivot.rotation.x) * lerp;
@@ -578,5 +964,15 @@ export function updateCharacterAnimation(charObj, dt, elapsed) {
   if (charObj.skirt) {
     charObj.skirt.rotation.z += (skirtSway - charObj.skirt.rotation.z) * lerp;
     if (charObj.hem) charObj.hem.rotation.z = charObj.skirt.rotation.z;
+  }
+  if (charObj.blobShadow) {
+    const lift = Math.max(0, charObj.bodyPivot.position.y);
+    const stride = Math.abs(charObj.leftLegPivot.rotation.x - charObj.rightLegPivot.rotation.x);
+    const sx = 1 + stride * 0.14 - Math.min(0.25, lift * 0.65);
+    const sy = 1 - Math.min(0.22, lift * 0.55);
+    charObj.blobShadow.scale.set(sx, sy, 1);
+    if (charObj.blobShadow.material) {
+      charObj.blobShadow.material.opacity = Math.max(0.14, 0.34 - lift * 0.5);
+    }
   }
 }

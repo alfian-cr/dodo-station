@@ -2,15 +2,16 @@
  * SoundEngine - Mesin audio multi-voice + efek stasiun + atmosfer hidup.
  * Mendukung profil:
  * - amel: suara host Amel perempuan (file lokal, fallback TTS perempuan id-ID)
- * - commentator: Narator perempuan bahasa Indonesia
+ * - inoo: Inoo Chan membacakan komentar (perempuan id-ID, pitch di atas Amel)
  * - announcer: Pengumuman stasiun formal + chime ding-dong
- * - visitor_male / visitor_female: Variasi suara pengunjung stasiun
+ * v1.7 profil visitor/commentator dihapus (tidak pernah dipakai gameplay).
  *
  * Suara host utama: suara Amel sendiri (ZONOS3-Mini) yang sudah
  * direkam jadi file lokal assets/voice/*.mp3 (voiceManifest.js).
  * TTS Android/Web Speech id-ID hanya fallback untuk kalimat dinamis.
  */
-import { voiceIdForText, voiceUrl } from './voiceManifest.js';
+import { voiceIdForText, voiceUrl, VOICE_TEXTS } from './voiceManifest.js';
+import { prepareSpeechText, splitSentences, SPEECH_PROFILES } from './speechText.js';
 
 export class SoundEngine {
   constructor() {
@@ -22,7 +23,10 @@ export class SoundEngine {
     this.speechRate = 1.05;
     this.isUnlocked = false;
     this.activeVoiceAudio = null;
+    this.nativeSpeaking = false;
     this.voicesLoaded = [];
+    this.voiceLog = []; // v1.7.2 log jalur suara per ucapan: file/tts + hasil
+    if (typeof window !== 'undefined') window.__voiceLog = this.voiceLog;
 
     if ('speechSynthesis' in window) {
       const loadVoices = () => {
@@ -43,6 +47,9 @@ export class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    // v1.6.2 unlock TTS WebView: resume antrean speechSynthesis yang
+    // kadang tertahan Android sampai sentuhan pertama.
+    try { window.speechSynthesis?.resume(); } catch {}
     this.isUnlocked = true;
   }
 
@@ -75,6 +82,7 @@ export class SoundEngine {
     try {
       const tts = window?.Capacitor?.Plugins?.TextToSpeech;
       if (tts && typeof tts.speak === "function") {
+        this.nativeSpeaking = true;
         await tts.speak({
           text: String(text || ""),
           lang,
@@ -83,10 +91,28 @@ export class SoundEngine {
           volume: this.volume,
           category: "ambient"
         });
+        this.nativeSpeaking = false;
         return true;
       }
-    } catch (_) {}
+    } catch (_) { this.nativeSpeaking = false; }
     return false;
+  }
+
+  // v1.6.2: apakah suara benar-benar sedang berbunyi (watchdog antrean
+  // tidak boleh memotong suara Amel yang normal).
+  isVoiceActive() {
+    if (this.activeVoiceAudio && !this.activeVoiceAudio.paused && !this.activeVoiceAudio.ended) return true;
+    if (this.nativeSpeaking) return true;
+    try { if (window.speechSynthesis?.speaking) return true; } catch {}
+    return false;
+  }
+
+  cancelCurrentVoice() {
+    try { this.activeVoiceAudio?.pause(); } catch {}
+    this.activeVoiceAudio = null;
+    this.nativeSpeaking = false;
+    try { window.speechSynthesis?.cancel(); } catch {}
+    try { window?.Capacitor?.Plugins?.TextToSpeech?.stop?.(); } catch {}
   }
 
   setVolume(volPercent) {
@@ -173,6 +199,11 @@ export class SoundEngine {
     this._playTone(783.99, 0.22, 'triangle', 0.16, 0.25);
   }
 
+  playBoing() { // v1.6.2 hukuman lucu ditolak: boing terpental
+    this._playTone(180, 0.32, 'sine', 0.2, 0, 620);
+    this._playTone(620, 0.22, 'sine', 0.14, 0.3, 240);
+  }
+
   playReject() {
     this._playTone(360, 0.16, 'sawtooth', 0.09, 0, 290);
     this._playTone(250, 0.26, 'sawtooth', 0.09, 0.14, 150);
@@ -222,36 +253,22 @@ export class SoundEngine {
     const idVoices = voices.filter((v) => (v.lang || '').toLowerCase().startsWith('id'));
     if (!idVoices.length) return null;
 
-    if (profile === 'amel' || profile === 'commentator' || profile === 'visitor_female' || profile === 'announcer') {
-      const fem = idVoices.find((v) => /female|perempuan|wanita|gadis|sari|damayanti|id-id-x-idd|id-id-x-dfz/i.test(v.name));
-      return fem || idVoices[0];
-    }
-    if (profile === 'visitor_male') {
-      const male = idVoices.find((v) => /male|pria|laki|ardi|budi|id-id-x-idc|id-id-x-ide/i.test(v.name));
-      return male || idVoices[idVoices.length - 1];
-    }
-    return idVoices[0];
+    const score=(v)=>{const n=(v.name||'').toLowerCase();let sc=0;
+      if(/female|perempuan|wanita|gadis|sari|damayanti|ayu|putri/.test(n))sc+=5;
+      if(/id-id-x-idd|id-id-x-dfz|google bahasa indonesia/.test(n))sc+=4;
+      if(v.localService)sc+=1; if(v.default)sc+=1;
+      if(/male|laki|pria/.test(n)&&!/female/.test(n))sc-=5; return sc;};
+    return [...idVoices].sort((a,b)=>score(b)-score(a))[0];
   }
 
   _getPitchAndRate(profile) {
-    const r = this.speechRate;
-    switch (profile) {
-      case 'commentator':
-        return { pitch: 1.18, rate: Math.min(1.45, r * 1.02) };
-      case 'announcer':
-        return { pitch: 1.05, rate: Math.max(0.72, r * 0.92) };
-      case 'visitor_female':
-        return { pitch: 1.24, rate: r };
-      case 'visitor_male':
-        return { pitch: 0.9, rate: r };
-      case 'amel':
-      default:
-        return { pitch: 1.15, rate: r };
-    }
+    const base=SPEECH_PROFILES[profile]||SPEECH_PROFILES.amel;
+    const scale=this.speechRate/1.05;
+    return {pitch:base.pitch,rate:Math.max(0.85,Math.min(1.3,base.rate*scale))};
   }
 
   /**
-   * Memutar klip audio base64 (ElevenLabs) dan mengembalikan Promise saat selesai.
+   * Memutar klip audio base64 dari backend bila ada dan mengembalikan Promise saat selesai.
    */
   playVoiceAudioPromise(base64, mimeType = 'audio/mpeg', onStart = null, onEnd = null) {
     return new Promise((resolve) => {
@@ -278,13 +295,15 @@ export class SoundEngine {
           resolve(playedOk);
         };
 
+        const guard = setTimeout(() => finish(true), 20000); // v1.6 anti macet
+        const origFinish = finish;
         audio.addEventListener('play', () => {
           if (onStart) onStart();
         });
-        audio.addEventListener('ended', () => finish(true));
-        audio.addEventListener('error', () => finish(false));
+        audio.addEventListener('ended', () => { clearTimeout(guard); origFinish(true); });
+        audio.addEventListener('error', () => { clearTimeout(guard); origFinish(false); });
 
-        audio.play().catch(() => finish(false));
+        audio.play().catch(() => { clearTimeout(guard); origFinish(false); });
       } catch {
         if (onEnd) onEnd();
         resolve(false);
@@ -292,10 +311,19 @@ export class SoundEngine {
     });
   }
 
-  /** Memutar file suara suara Amel lokal. Promise true bila benar terputar. */
+  _logVoice(route, detail, ok) {
+    const e = { route, detail, ok, at: Date.now() };
+    this.voiceLog.push(e); if (this.voiceLog.length > 80) this.voiceLog.shift();
+    try { console.info(`[VOICE] ${route}:${detail} ${ok ? 'OK' : 'GAGAL'}`); } catch {}
+  }
+
+  /** Memutar file suara Amel lokal. Promise true bila benar terputar. */
   playVoiceFilePromise(voiceId, onStart = null, onEnd = null) {
     return new Promise((resolve) => {
-      if (!this.voiceEnabled || !voiceId) { resolve(false); return; }
+      if (!this.voiceEnabled || !voiceId || !VOICE_TEXTS[voiceId]) {
+        if (voiceId) this._logVoice('file', voiceId, false);
+        resolve(false); return;
+      }
       try {
         if (this.activeVoiceAudio) { this.activeVoiceAudio.pause(); this.activeVoiceAudio = null; }
         const audio = new Audio(voiceUrl(voiceId));
@@ -311,10 +339,16 @@ export class SoundEngine {
           resolve(ok);
         };
         const guard = setTimeout(() => finish(true), 20000);
-        audio.addEventListener('play', () => { if (onStart) onStart(); });
-        audio.addEventListener('ended', () => finish(true));
-        audio.addEventListener('error', () => finish(false));
-        audio.play().catch(() => finish(false));
+        let started = false;
+        audio.addEventListener('play', () => { started = true; this._logVoice('file', voiceId, true); if (onStart) onStart(); });
+        audio.addEventListener('ended', () => finish(started));
+        audio.addEventListener('error', () => { this._logVoice('file', voiceId, false); finish(false); });
+        // v1.7.2 Android WebView: play() bisa ditolak autoplay/decode
+        // sesaat; muat dulu lalu coba lagi sekali sebelum fallback TTS.
+        audio.load();
+        audio.play().catch(() => {
+          setTimeout(() => audio.play().catch(() => { this._logVoice('file', voiceId, false); finish(false); }), 250);
+        });
       } catch { if (onEnd) onEnd(); resolve(false); }
     });
   }
@@ -324,55 +358,23 @@ export class SoundEngine {
     if (!this.voiceEnabled || !segments?.length) { if (onEnd) onEnd(); return false; }
     let any = false;
     for (const seg of segments) {
-      if (seg.voiceId) any = (await this.playVoiceFilePromise(seg.voiceId, onStart, null)) || any;
-      else if (seg.tts) any = (await this.speakPromise(seg.tts, profile, onStart, null, true)) || any;
+      if (seg.voiceId) {
+        const ok = await this.playVoiceFilePromise(seg.voiceId, onStart, null);
+        if (ok) any = true;
+        else if (seg.tts || seg.text) {
+          // v1.6.2 file suara hilang/gagal: langsung TTS, jangan diam
+          any = (await this.speakPromise(seg.tts || seg.text, profile, onStart, null, true)) || any;
+        }
+      } else if (seg.tts) any = (await this.speakPromise(seg.tts, profile, onStart, null, true)) || any;
     }
     if (onEnd) onEnd();
     return any;
   }
 
   /**
-   * Animasi mulut tanpa suara robot bawaan browser (untuk mode tanpa ElevenLabs & TTS browser OFF).
-   */
-  animateLipSyncOnly(text = '', onStart = null, onEnd = null) {
-    return new Promise((resolve) => {
-      if (!this.voiceEnabled || !text) {
-        resolve(false);
-        return;
-      }
-      const durationMs = Math.max(1400, Math.min(4200, text.length * 65));
-      if (onStart) onStart();
-      if (this.sfxEnabled) {
-        this.playChatter(330);
-      }
-      setTimeout(() => {
-        if (onEnd) onEnd();
-        resolve(true);
-      }, durationMs);
-    });
-  }
-
-  /**
-   * Alias kompatibel untuk pemutaran audio base64 ElevenLabs.
-   */
-  playVoiceAudioBase64(base64, mimeType = 'audio/mpeg', onStart = null, onEnd = null) {
-    if (!this.voiceEnabled || !base64) return false;
-    this.playVoiceAudioPromise(base64, mimeType, onStart, onEnd);
-    return true;
-  }
-
-  /**
-   * Alias kompatibel untuk dialog Indonesia (tanpa suara robot jika ttsEnabled=false).
-   */
-  speakIndonesian(text, _rate = 1.05, onStart = null, onEnd = null) {
-    // Clone suara Mas selalu didahulukan; TTS hanya fallback kalimat dinamis.
-    this.speakPromise(text, 'amel', onStart, onEnd);
-  }
-
-  /**
    * Membacakan teks Bahasa Indonesia sesuai profil suara dan mengembalikan Promise saat selesai.
    */
-  speakPromise(text, profile = 'commentator', onStart = null, onEnd = null, _fromSegment = false) {
+  speakPromise(text, profile = 'amel', onStart = null, onEnd = null, _fromSegment = false) {
     return new Promise((resolve) => {
       if (!this.voiceEnabled || !text) {
         if (onEnd) onEnd();
@@ -380,16 +382,24 @@ export class SoundEngine {
         return;
       }
       // 1) Frasa tetap host -> file suara Amel (tidak tergantung toggle TTS)
-      const vid = voiceIdForText(text);
+      const vid = _fromSegment ? null : voiceIdForText(text);
       if (vid) {
-        this.playVoiceFilePromise(vid, onStart, onEnd).then(resolve);
+        this.playVoiceFilePromise(vid, onStart, null).then((ok) => {
+          if (ok) { if (onEnd) onEnd(); resolve(true); }
+          else this.speakPromise(text, profile, onStart, onEnd, true).then(resolve);
+        });
         return;
       }
-      // 2) Kalimat dinamis -> TTS id-ID bila diaktifkan
-      if (!this.ttsEnabled) {
-        this.animateLipSyncOnly(text, onStart, onEnd).then(resolve);
+      // 2) Kalimat dinamis dibaca utuh per kalimat, jeda napas pendek.
+      const sentences=splitSentences(text);
+      if(sentences.length>1&&!_fromSegment){
+        (async()=>{let ok=false;for(const sent of sentences){
+          ok=(await this.speakPromise(sent,profile,onStart,null,true))||ok;
+          await new Promise(r=>setTimeout(r,130));}
+          if(onEnd)onEnd();resolve(ok);})();
         return;
       }
+      text=prepareSpeechText(text);
       const { pitch, rate } = this._getPitchAndRate(profile);
       const nativeTts = window?.Capacitor?.Plugins?.TextToSpeech;
 
@@ -402,24 +412,41 @@ export class SoundEngine {
           if (onEnd) onEnd();
           resolve(ok);
         };
-        const guardTimer = setTimeout(() => finish(true), Math.max(3500, String(text).length * 120));
+        const guardTimer = setTimeout(() => finish(true), Math.max(6000, String(text).length * 260 + 3500)); // v1.6.2 jangan potong Amel
         if (onStart) {
           try { onStart(); } catch (_) {}
         }
+        this._logVoice('tts-native', profile, true);
         this._speakAndroidTTS(text, 'id-ID', rate, pitch)
-          .then((ok) => finish(Boolean(ok)))
+          .then((ok) => {
+            if (ok) finish(true);
+            else if (!settled) {
+              // TTS native gagal: fallback Web Speech, jangan diam
+              clearTimeout(guardTimer);
+              settled = true;
+              this._speakWebTTS(text, profile, onStart, onEnd).then(resolve);
+            }
+          })
           .catch(() => finish(false));
         return;
       }
 
+      this._speakWebTTS(text, profile, onStart, onEnd).then(resolve);
+    });
+  }
+
+  _speakWebTTS(text, profile = 'amel', onStart = null, onEnd = null) {
+    return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) {
         if (onEnd) onEnd();
         resolve(false);
         return;
       }
-
+      const { pitch, rate } = this._getPitchAndRate(profile);
       try {
-        window.speechSynthesis.cancel();
+        // v1.6.2 tidak cancel() di sini: cancel memotong ucapan Amel
+        // sebelumnya yang masih jalan (suara hilang tiba-tiba).
+        try { window.speechSynthesis.resume(); } catch {}
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = 'id-ID';
         const voice = this._pickVoiceForProfile(profile);
@@ -435,12 +462,13 @@ export class SoundEngine {
           if (onEnd) onEnd();
           resolve(ok);
         };
-        const guardTimer = setTimeout(() => finish(true), Math.max(3000, text.length * 110));
+        const guardTimer = setTimeout(() => finish(true), Math.max(6000, text.length * 260 + 3500));
         utter.onstart = () => {
           if (onStart) onStart();
         };
         utter.onend = () => finish(true);
         utter.onerror = () => finish(false);
+        this._logVoice('tts-web', profile, true);
         window.speechSynthesis.speak(utter);
       } catch {
         if (onEnd) onEnd();
