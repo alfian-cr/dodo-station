@@ -14,12 +14,14 @@ function rng(seed) { // deterministik: tata letak sama tiap muat
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-function canvasTex(size, draw, repeat = 1) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  draw(c.getContext('2d'), size);
+function canvasTex(size, draw, repeat = 1, srgb = true) {
+  const s = Math.min(256, size);
+  const c = document.createElement('canvas'); c.width = c.height = s;
+  draw(c.getContext('2d'), s);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 4;
   return t;
 }
 function speckle(ctx, size, colors, n, r, rand) {
@@ -30,29 +32,84 @@ function speckle(ctx, size, colors, n, r, rand) {
     ctx.fill();
   }
 }
+function makePbrSet(size, repeat, drawColor, drawBump, drawRough) {
+  return {
+    map: canvasTex(size, drawColor, repeat, true),
+    bumpMap: canvasTex(size, drawBump, repeat, false),
+    roughnessMap: canvasTex(size, drawRough, repeat, false)
+  };
+}
 
 export function makeV2Textures() {
   const rand = rng(20261229);
-  const grass = canvasTex(256, (x, s) => {
-    x.fillStyle = '#3f9e4d'; x.fillRect(0, 0, s, s);
-    speckle(x, s, ['#2f7d3a', '#57b25e', '#6fbf5a', '#2a6b33'], 2600, 3, rand);
-    x.strokeStyle = 'rgba(20,80,30,.55)'; x.lineWidth = 1;
-    for (let i = 0; i < 700; i++) { const a = rand() * s, b = rand() * s; x.beginPath(); x.moveTo(a, b); x.lineTo(a + rand() * 4 - 2, b - 4 - rand() * 5); x.stroke(); }
-  }, 26);
-  const asphalt = canvasTex(256, (x, s) => {
-    x.fillStyle = '#3a3f46'; x.fillRect(0, 0, s, s);
-    speckle(x, s, ['#2c3036', '#4a5058', '#565d66', '#24282e'], 3200, 2, rand);
-  }, 10);
-  const paving = canvasTex(256, (x, s) => {
-    x.fillStyle = '#c9c4bb'; x.fillRect(0, 0, s, s);
-    speckle(x, s, ['#b8b2a6', '#d8d3c8', '#a89f92'], 1500, 3, rand);
-    x.strokeStyle = 'rgba(90,84,74,.8)'; x.lineWidth = 3;
-    for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, s); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(s, i * 64); x.stroke(); }
-  }, 8);
-  const ballast = canvasTex(256, (x, s) => {
-    x.fillStyle = '#57534e'; x.fillRect(0, 0, s, s);
-    speckle(x, s, ['#44403c', '#6b6660', '#7d7871', '#33302c'], 900, 7, rand);
-  }, 18);
+  const grass = makePbrSet(
+    256, 26,
+    (x, s) => {
+      x.fillStyle = '#3f9e4d'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#2f7d3a', '#57b25e', '#6fbf5a', '#2a6b33'], 2600, 3, rand);
+      x.strokeStyle = 'rgba(20,80,30,.55)'; x.lineWidth = 1;
+      for (let i = 0; i < 700; i++) { const a = rand() * s, b = rand() * s; x.beginPath(); x.moveTo(a, b); x.lineTo(a + rand() * 4 - 2, b - 4 - rand() * 5); x.stroke(); }
+    },
+    (x, s) => {
+      x.fillStyle = '#7a7a7a'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#555555', '#999999', '#b5b5b5', '#404040'], 1600, 2.5, rand);
+    },
+    (x, s) => {
+      x.fillStyle = '#dedede'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#c8c8c8', '#ededed', '#d4d4d4'], 900, 4, rand);
+    }
+  );
+  const asphalt = makePbrSet(
+    256, 10,
+    (x, s) => {
+      x.fillStyle = '#3a3f46'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#2c3036', '#4a5058', '#565d66', '#24282e'], 3200, 2, rand);
+    },
+    (x, s) => {
+      x.fillStyle = '#787878'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#505050', '#969696', '#b0b0b0', '#3d3d3d'], 2200, 1.8, rand);
+    },
+    (x, s) => {
+      x.fillStyle = '#cfcfcf'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#9e9e9e', '#e8e8e8', '#bdbdbd'], 1200, 2.5, rand);
+    }
+  );
+  const paving = makePbrSet(
+    256, 8,
+    (x, s) => {
+      x.fillStyle = '#c9c4bb'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#b8b2a6', '#d8d3c8', '#a89f92'], 1500, 3, rand);
+      x.strokeStyle = 'rgba(90,84,74,.8)'; x.lineWidth = 3;
+      for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, s); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(s, i * 64); x.stroke(); }
+    },
+    (x, s) => {
+      x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#9a9a9a', '#c9c9c9'], 900, 2.8, rand);
+      x.strokeStyle = '#303030'; x.lineWidth = 4;
+      for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, s); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(s, i * 64); x.stroke(); }
+    },
+    (x, s) => {
+      x.fillStyle = '#c2c2c2'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#adadad', '#dcdcdc'], 700, 3.2, rand);
+      x.strokeStyle = '#f2f2f2'; x.lineWidth = 4;
+      for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, s); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(s, i * 64); x.stroke(); }
+    }
+  );
+  const ballast = makePbrSet(
+    256, 18,
+    (x, s) => {
+      x.fillStyle = '#57534e'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#44403c', '#6b6660', '#7d7871', '#33302c'], 900, 7, rand);
+    },
+    (x, s) => {
+      x.fillStyle = '#505050'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#262626', '#8f8f8f', '#d4d4d4', '#383838'], 900, 6.5, rand);
+    },
+    (x, s) => {
+      x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, s, s);
+      speckle(x, s, ['#c4c4c4', '#f7f7f7', '#d1d1d1'], 700, 6, rand);
+    }
+  );
   return { grass, asphalt, paving, ballast };
 }
 
@@ -77,26 +134,28 @@ export function buildV2Graphics(scene, env) {
     }));
   g.add(sky);
 
-  // --- Tekstur PBR ke permukaan lama: tanah, plaza, jalan setapak ---
+  // --- Tekstur PBR bersama ke permukaan lama: tanah, plaza ---
+  const grassMat = std({ ...tex.grass, bumpScale: 0.55, roughness: 1.0 });
+  const pavingMat = std({ ...tex.paving, bumpScale: 0.35, roughness: 1.0 });
   if (env?.envGroup) {
     env.envGroup.traverse((o) => {
       if (!o.isMesh) return;
       const p = o.geometry?.parameters || {};
       if (p.width === 110 && p.height === 110) { // tanah rumput
-        o.material = std({ map: tex.grass, bumpMap: tex.grass, bumpScale: 0.6, roughness: 0.95 });
+        o.material = grassMat;
       }
     });
   }
   if (env?.plaza) {
-    env.plaza.material = std({ map: tex.paving, bumpMap: tex.paving, bumpScale: 0.35, roughness: 0.88 });
+    env.plaza.material = pavingMat;
     env.plaza.userData.v2Paving = true; // warna level tetap diatur buildStationForLevel via material.color (tint)
   }
 
   // --- Jalan aspal depan + trotoar + marka + zebra cross (V2 tahap 1) ---
   const road = new THREE.Mesh(new THREE.BoxGeometry(44, 0.06, 3.4),
-    std({ map: tex.asphalt, bumpMap: tex.asphalt, bumpScale: 0.4, roughness: 0.94 }));
+    std({ ...tex.asphalt, bumpScale: 0.4, roughness: 1.0 }));
   road.position.set(0, 0.03, 11.2); road.receiveShadow = true; g.add(road);
-  const walkMat = std({ map: tex.paving, roughness: 0.9 });
+  const walkMat = pavingMat;
   [-1, 1].forEach((s) => {
     const sw = new THREE.Mesh(new THREE.BoxGeometry(44, 0.1, 0.7), walkMat);
     sw.position.set(0, 0.05, 11.2 + s * 2.05); sw.receiveShadow = true; g.add(sw);
@@ -123,9 +182,9 @@ export function buildV2Graphics(scene, env) {
   }
   g.add(drains);
 
-  // --- Ballast bertekstur di bawah rel (menimpa strip polos level>=3) ---
+  // --- Ballast bertekstur PBR di bawah rel (menimpa strip polos level>=3) ---
   const ballast = new THREE.Mesh(new THREE.BoxGeometry(72, 0.05, 2.7),
-    std({ map: tex.ballast, bumpMap: tex.ballast, bumpScale: 0.8, roughness: 0.98 }));
+    std({ ...tex.ballast, bumpScale: 0.8, roughness: 1.0 }));
   ballast.position.set(0, 0.13, -5.8); ballast.receiveShadow = true; g.add(ballast);
 
   // --- Scatter instanced: rumput, bunga, batu (hindari plaza/rel/jalan) ---
