@@ -317,12 +317,15 @@ export class GameEngine {
   applyQuality(preset) {
     this.state.settings.quality = preset;
     const dpr = window.devicePixelRatio || 1;
+    const highFx = preset === 'high';
     if (preset === 'low') {
       this.renderer.setPixelRatio(Math.min(dpr, 1.0));
       this.renderer.shadowMap.enabled = false;
-    } else if (preset === 'high') {
+      this.renderer.toneMappingExposure = 1.04;
+    } else if (highFx) {
       this.renderer.setPixelRatio(Math.min(dpr, 2.0));
       this.renderer.shadowMap.enabled = true;
+      this.renderer.toneMappingExposure = 1.1;
       if (this.sunLight) {
         this.sunLight.shadow.mapSize.set(2048, 2048); // v1.3 bayangan lebih halus di kualitas tinggi
         this.sunLight.shadow.map?.dispose();
@@ -332,13 +335,39 @@ export class GameEngine {
       // 'medium' optimal untuk Android kelas menengah (OPPO A78 5G)
       this.renderer.setPixelRatio(Math.min(dpr, 1.5));
       this.renderer.shadowMap.enabled = true;
+      this.renderer.toneMappingExposure = 1.08;
       if (this.sunLight) {
         this.sunLight.shadow.mapSize.set(512, 512);
         this.sunLight.shadow.map?.dispose();
         this.sunLight.shadow.map = null;
       }
     }
+    // Refleksi / efek ekstra hanya aktif di mode Tinggi
+    this.scene?.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const m = o.material;
+      if ('envMapIntensity' in m && m.metalness > 0.35) {
+        m.envMapIntensity = highFx ? 1.0 : (preset === 'medium' ? 0.5 : 0.2);
+      }
+    });
+    if (this.v2Graphics?.group) {
+      this.v2Graphics.group.traverse((o) => {
+        if (o.isMesh) o.castShadow = highFx ? o.userData._origCast !== false : (preset === 'medium' ? !!o.userData._origCast : false);
+      });
+    }
     this._handleResize();
+  }
+
+  getDrawCallStats() {
+    const info = this.renderer?.info?.render || {};
+    const mem = this.renderer?.info?.memory || {};
+    return {
+      quality: this.state?.settings?.quality || 'medium',
+      calls: info.calls || 0,
+      triangles: info.triangles || 0,
+      geometries: mem.geometries || 0,
+      textures: mem.textures || 0
+    };
   }
 
   _handleVisibility = () => {
@@ -601,12 +630,25 @@ export class GameEngine {
     const rawDt = this.clock.getDelta();
     const dt = Math.min(0.05, rawDt);
     this.elapsed += dt;
-    // Kualitas adaptif: FPS rendah berkelanjutan -> turunkan pixelRatio bertahap
+    // Kualitas adaptif (auto-quality): FPS rendah berkelanjutan -> turunkan pixelRatio lalu preset
     this._fpsAcc = (this._fpsAcc || 0) + rawDt; this._fpsN = (this._fpsN || 0) + 1;
     if (this._fpsAcc >= 3) {
       const fps = this._fpsN / this._fpsAcc;
       const pr = this.renderer.getPixelRatio();
-      if (fps < 24 && pr > 0.75) this.renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
+      if (fps < 24) {
+        this._lowFpsStreak = (this._lowFpsStreak || 0) + 1;
+        if (pr > 0.75) {
+          this.renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
+        }
+        if (this._lowFpsStreak >= 2) {
+          const cur = this.state?.settings?.quality || 'medium';
+          if (cur === 'high') this.applyQuality('medium');
+          else if (cur === 'medium') this.applyQuality('low');
+          this._lowFpsStreak = 0;
+        }
+      } else if (fps >= 45) {
+        this._lowFpsStreak = 0;
+      }
       this._fpsAcc = 0; this._fpsN = 0;
     }
 

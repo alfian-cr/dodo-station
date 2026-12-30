@@ -598,14 +598,19 @@ export function buildStationForLevel(level, envRef) {
     ballast.receiveShadow = true;
     group.add(ballast);
 
-    // Bantalan rel kayu/beton
+    // Bantalan rel kayu/beton (InstancedMesh: 1 draw call untuk semua 59 bantalan)
     const sleeperMat = level >= 7 ? mat(0x0f172a, 0.5) : mat(0x451a03, 0.9);
     const sleeperGeo = new THREE.BoxGeometry(0.28, 0.12, 2.0);
-    for (let x = -32; x <= 32; x += 1.1) {
-      const sleeper = new THREE.Mesh(sleeperGeo, sleeperMat);
-      sleeper.position.set(x, 0.14, -5.8);
-      group.add(sleeper);
+    const sleeperCount = 59;
+    const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperCount);
+    const sm = new THREE.Matrix4();
+    let si = 0;
+    for (let x = -32; x <= 32 && si < sleeperCount; x += 1.1) {
+      sm.makeTranslation(x, 0.14, -5.8);
+      sleepers.setMatrixAt(si++, sm);
     }
+    sleepers.count = si;
+    group.add(sleepers);
 
     // Sepasang rel baja mengkilap / rel neon maglev
     const railMat =
